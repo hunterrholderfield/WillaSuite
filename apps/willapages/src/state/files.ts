@@ -1,4 +1,5 @@
 /** Opening and saving documents, and bringing pictures and text in from files. */
+import { importProfile, loadProfile } from "../color/profiles";
 import { deserialize, FILE_EXT, isSafePicture, serialize } from "../io/document";
 import {
   askDiscard,
@@ -12,7 +13,7 @@ import {
 } from "../io/files";
 import { parseText } from "../io/textImport";
 import { columnEdges, marginBox, newId, newImage, newText } from "../model/doc";
-import type { Asset, Doc, Id, Rect } from "../model/types";
+import type { Asset, CustomProfile, Doc, Id, Rect } from "../model/types";
 import { addItem, editable, insertParas, placeAsset } from "./actions";
 import { get, isDirty, loadDoc, set, setTool, toast } from "./store";
 
@@ -21,6 +22,7 @@ const PICTURES: Filter = {
   name: "Pictures",
   extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"],
 };
+const PROFILES: Filter = { name: "Color profiles", extensions: ["icc", "icm"] };
 const TEXT: Filter = { name: "Text", extensions: ["txt", "md", "markdown"] };
 const MIME: Record<string, string> = {
   png: "image/png",
@@ -45,20 +47,34 @@ export const confirmDiscard = async (): Promise<boolean> =>
   !isDirty() || askDiscard(get().file.name);
 
 /** Shows a document that has no file yet. Ask with `confirmDiscard` first. */
-export const newFile = (doc: Doc, name = "Untitled") => loadDoc(doc, name, null);
+export const newFile = async (doc: Doc, name = "Untitled") => {
+  await colorsReady(doc);
+  loadDoc(doc, name, null);
+};
+/** So that a document does not show in plain colors first. A damaged profile must not keep it shut. */
+const colorsReady = (doc: Doc) =>
+  loadProfile(doc).catch((e) => {
+    toast(e instanceof Error ? e.message : String(e), true);
+  });
+/** Reads a document and shows it. */
+const show = async (text: string, name: string, path: string | null) => {
+  const doc = deserialize(text);
+  await colorsReady(doc);
+  loadDoc(doc, name, path);
+};
 
 export const openDocument = () =>
   guard(async () => {
     if (!(await confirmDiscard())) return;
     const f = await openFile(DOC, true);
-    if (f) loadDoc(deserialize(asText(f.bytes)), stem(f.name), f.path);
+    if (f) await show(asText(f.bytes), stem(f.name), f.path);
   });
 /** Opens a file handed over by the hub or the system. */
 export const openPath = (path: string) =>
   guard(async () => {
     if (!(await confirmDiscard())) return;
     const f = await readPath(path, true);
-    loadDoc(deserialize(asText(f.bytes)), stem(f.name), f.path);
+    await show(asText(f.bytes), stem(f.name), f.path);
   });
 export const save = (as = false) =>
   guard(async () => {
@@ -124,6 +140,17 @@ const placeParas = (name: string, text: string, at?: Spot) => {
   setTool("select");
 };
 
+/** Asks for the file of a print shop's color profile. Null when there is none to use. */
+export const openProfile = async (): Promise<CustomProfile | null> => {
+  try {
+    const f = await openFile(PROFILES, false);
+    return f && importProfile(f.name, f.bytes);
+  } catch (e) {
+    toast(e instanceof Error ? e.message : String(e), true);
+    return null;
+  }
+};
+
 /** Fills the selected picture frame, or adds a new one to the page. */
 export const placePicture = () =>
   guard(async () => {
@@ -142,7 +169,7 @@ export const importFiles = (files: File[], at?: Spot) =>
   guard(async () => {
     const doc = files.find((f) => extension(f.name) === FILE_EXT);
     if (doc) {
-      if (await confirmDiscard()) loadDoc(deserialize(await doc.text()), stem(doc.name), null);
+      if (await confirmDiscard()) await show(await doc.text(), stem(doc.name), null);
       return;
     }
     if (at) set({ page: at.surface });

@@ -39,6 +39,15 @@ export const gradientAttrs = (g: Gradient, box: Box) => {
 export const paintBox = (n: StyledNode): Box =>
   (n.type === "text" ? localBox(n) : boundsOf(n)) ?? { x: 0, y: 0, w: 1, h: 1 };
 
+/** With `only`, everything on the way down to a wanted node is kept, but without its siblings. */
+export const pick = (list: Node[], only?: Set<string>): Node[] =>
+  list.flatMap((n): Node[] => {
+    if (!only || only.has(n.id)) return [n];
+    if (n.type !== "group") return [];
+    const children = pick(n.children, only);
+    return children.length ? [{ ...n, clip: false, children }] : [];
+  });
+
 export const toSvg = (
   doc: Doc,
   opts: { region: Box; background?: string | null; only?: Set<string>; scale?: number },
@@ -116,19 +125,11 @@ export const toSvg = (
   };
   const clipShape = (n: Node) => (isShape(n) ? shape(n, "") : text(n, ""));
 
-  // With `only`, everything on the way down to a wanted node is kept, but drawn without its siblings.
-  const filter = (list: Node[]): Node[] =>
-    list.flatMap((n): Node[] => {
-      if (!opts.only || opts.only.has(n.id)) return [n];
-      if (n.type !== "group") return [];
-      const children = filter(n.children);
-      return children.length ? [{ ...n, clip: false, children }] : [];
-    });
   const inRegion = (n: Node) => {
     const b = boundsOf(n);
     return !b || intersects(grow(b, 200), region);
   };
-  const body = filter(doc.layers)
+  const body = pick(doc.layers, opts.only)
     .map((l) => render(l.type === "group" ? { ...l, children: l.children.filter(inRegion) } : l))
     .join("\n");
   const s = opts.scale ?? 1;

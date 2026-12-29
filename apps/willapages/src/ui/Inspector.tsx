@@ -23,6 +23,7 @@ import { type Fmt, TextBasics, TextMore } from "./Format";
 import { Icon } from "./icons";
 import { leaveBase } from "./local";
 import { BaseSelect, Numbering } from "./Pages";
+import { PrintingOn } from "./PrintingOn";
 import { sizeLabel, UNITS } from "./units";
 
 const solid = (swatch: string, tint = 100): Paint => ({ swatch, tint });
@@ -773,6 +774,10 @@ const DocumentPanel = () => {
           label="Facing pages"
           checked={setup.facing}
           onChange={(facing) => a.setSetup({ facing })}
+        />
+        <PrintingOn
+          value={{ profile: setup.profile, customProfile: doc.customProfile }}
+          onChange={a.setProfile}
         />
       </Fold>
       <Fold id="margins" title="Margins and columns" open>

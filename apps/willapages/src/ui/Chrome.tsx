@@ -254,6 +254,8 @@ export const StatusBar = () => {
     snap = useStore((s) => s.snap),
     guides = useStore((s) => s.guides),
     grid = useStore((s) => s.baselineGrid),
+    proof = useStore((s) => s.proof),
+    print = useStore((s) => !!s.doc.setup.profile),
     threading = useStore((s) => !!s.threading),
     cropping = useStore((s) => !!s.cropping),
     text = useStore((s) => !!s.text);
@@ -293,6 +295,7 @@ export const StatusBar = () => {
       {pick("snap", "Snap", snap)}
       {pick("baselineGrid", "Baseline", grid)}
       {pick("preview", "Preview", !guides)}
+      {print && pick("proof", "Print colors", proof)}
       <span className="zoom">
         <button type="button" aria-label="Zoom out" onClick={() => zoomTo(get().view.z / 1.4)}>
           −

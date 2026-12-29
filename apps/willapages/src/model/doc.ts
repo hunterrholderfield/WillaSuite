@@ -35,13 +35,13 @@ const cmyk = (id: string, name: string, c: number, m: number, y: number, k: numb
 export const DEFAULT_SWATCHES: Swatch[] = [
   cmyk(PAPER, "Paper", 0, 0, 0, 0),
   cmyk(BLACK, "Black", 0, 0, 0, 100),
-  cmyk("ink", "Ink", 78, 62, 44, 38),
-  cmyk("brick", "Brick", 12, 82, 78, 4),
-  cmyk("honey", "Honey", 4, 34, 82, 0),
-  cmyk("moss", "Moss", 64, 28, 78, 12),
-  cmyk("lagoon", "Lagoon", 82, 26, 38, 6),
-  cmyk("plum", "Plum", 66, 86, 28, 18),
-  cmyk("sand", "Sand", 6, 10, 22, 0),
+  cmyk("ink", "Ink", 65, 35, 0, 80),
+  cmyk("brick", "Brick", 30, 85, 90, 0),
+  cmyk("honey", "Honey", 0, 34, 84, 0),
+  cmyk("moss", "Moss", 74, 44, 90, 0),
+  cmyk("lagoon", "Lagoon", 84, 36, 47, 0),
+  cmyk("plum", "Plum", 43, 82, 0, 50),
+  cmyk("sand", "Sand", 9, 10, 25, 0),
 ];
 export const DEFAULT_STYLES: ParaStyle[] = [
   { id: BODY, name: "Body", basedOn: null, char: {}, para: {}, level: 0 },
@@ -90,6 +90,7 @@ export const defaultSetup = (): Setup => ({
   baseline: { start: 48, step: 14 },
   unit: "mm",
   language: "en-us",
+  profile: "coated-eu",
 });
 
 export const newPage = (base: Id | null = null): Page => ({
@@ -116,6 +117,7 @@ export const newDoc = (setup: Partial<Setup> = {}, pages = 1): Doc => {
     swatches: DEFAULT_SWATCHES,
     paraStyles: DEFAULT_STYLES,
     charStyles: [],
+    customProfile: null,
   };
 };
 

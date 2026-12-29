@@ -2,9 +2,9 @@ import { ADJUSTMENTS } from "./adjustments";
 import { type Canvas, type Ctx, createCanvas, ctxOf, withScratch } from "./canvas";
 import { drawContent } from "./content";
 import { type Matrix, multiply, type Rect, scale, translate } from "./geometry";
+import { isIsolated, type Node, toTree } from "./tree";
 import {
   type AdjustmentLayer,
-  type ContentLayer,
   compositeOp,
   type DocState,
   type Layer,
@@ -118,23 +118,34 @@ function drawLayer(
   target: Ctx,
   w: number,
   h: number,
-  layer: ContentLayer,
+  { layer, children }: Node,
   m: Matrix,
   alpha: number,
   op: GlobalCompositeOperation,
 ) {
-  const lm = multiply(m, layer.matrix),
-    masked = !!layer.mask?.enabled,
+  if (layer.kind === "adjustment") return;
+  const masked = !!layer.mask?.enabled,
     styled = hasStyle(layer.style);
-  const smoothing = Math.abs(lm[0] * lm[3] - lm[1] * lm[2]) < 0.3 ? "high" : "medium";
+  const draw = (c: Ctx, cw: number, ch: number, cm: Matrix) => {
+    if (layer.kind === "group") {
+      paintStack(c, cw, ch, children, cm);
+      return;
+    }
+    const lm = multiply(cm, layer.matrix);
+    setM(c, lm);
+    c.imageSmoothingQuality = Math.abs(lm[0] * lm[3] - lm[1] * lm[2]) < 0.3 ? "high" : "medium";
+    drawContent(c, layer);
+  };
   // Vector content can overlap itself, so it only skips the scratch canvas when fully opaque.
-  if (!masked && !styled && (layer.kind === "raster" || (alpha === 1 && op === "source-over"))) {
+  if (
+    !masked &&
+    !styled &&
+    (layer.kind === "raster" || (layer.kind !== "group" && alpha === 1 && op === "source-over"))
+  ) {
     target.save();
-    setM(target, lm);
     target.globalAlpha = alpha;
     target.globalCompositeOperation = op;
-    target.imageSmoothingQuality = smoothing;
-    drawContent(target, layer);
+    draw(target, w, h, m);
     target.restore();
     return;
   }
@@ -145,9 +156,7 @@ function drawLayer(
     pm = pad ? multiply(translate(pad, pad), m) : m;
   withScratch(W, H, (s, sc) => {
     s.save();
-    setM(s, multiply(pm, layer.matrix));
-    s.imageSmoothingQuality = smoothing;
-    drawContent(s, layer);
+    draw(s, W, H, pm);
     s.restore();
     if (masked) applyMask(s, W, H, layer.mask!, pm);
     const put = (c: Canvas) => {
@@ -192,37 +201,70 @@ function applyAdjustment(ctx: Ctx, w: number, h: number, layer: AdjustmentLayer,
   ctx.putImageData(img, 0, 0);
 }
 
+/** Paints a group whose layers blend with what is already on ctx, faded by its opacity and mask. */
+function paintThrough(ctx: Ctx, w: number, h: number, { layer, children }: Node, m: Matrix) {
+  const mask = layer.mask?.enabled ? layer.mask : null;
+  if (layer.opacity === 1 && !mask) {
+    paintStack(ctx, w, h, children, m);
+    return;
+  }
+  withScratch(w, h, (after, afterCanvas) => {
+    after.drawImage(ctx.canvas, 0, 0, w, h, 0, 0, w, h);
+    paintStack(after, w, h, children, m);
+    if (mask) applyMask(after, w, h, mask, m);
+    withScratch(w, h, (cover, coverCanvas) => {
+      cover.fillRect(0, 0, w, h);
+      if (mask) applyMask(cover, w, h, mask, m);
+      ctx.save();
+      ctx.globalAlpha = layer.opacity;
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.drawImage(coverCanvas, 0, 0, w, h, 0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(afterCanvas, 0, 0, w, h, 0, 0, w, h);
+      ctx.restore();
+    });
+  });
+}
+
 /** Paints layers onto the top-left w by h pixels of ctx. `m` maps document space to those pixels. */
-function paintStack(ctx: Ctx, w: number, h: number, layers: readonly Layer[], m: Matrix) {
-  for (let i = 0; i < layers.length; i++) {
-    const base = layers[i];
-    const riders: Layer[] = [];
-    if (base.kind !== "adjustment") while (layers[i + 1]?.clipped) riders.push(layers[++i]);
+function paintStack(ctx: Ctx, w: number, h: number, nodes: readonly Node[], m: Matrix) {
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i],
+      base = node.layer;
+    const riders: Node[] = [];
+    if (base.kind !== "adjustment") while (nodes[i + 1]?.layer.clipped) riders.push(nodes[++i]);
     if (!base.visible || base.opacity === 0) continue;
     if (base.kind === "adjustment") {
       applyAdjustment(ctx, w, h, base, m);
       continue;
     }
-    const shown = riders.filter((r) => r.visible && r.opacity > 0);
+    const shown = riders.filter((r) => r.layer.visible && r.layer.opacity > 0);
+    if (base.kind === "group" && !isIsolated(base, shown.length > 0)) {
+      paintThrough(ctx, w, h, node, m);
+      continue;
+    }
+    const op = compositeOp(base.kind === "group" && base.through ? "normal" : base.blend);
     if (!shown.length) {
-      drawLayer(ctx, w, h, base, m, base.opacity, compositeOp(base.blend));
+      drawLayer(ctx, w, h, node, m, base.opacity, op);
       continue;
     }
     withScratch(w, h, (g, gc) => {
-      drawLayer(g, w, h, base, m, 1, "source-over");
+      drawLayer(g, w, h, node, m, 1, "source-over");
       withScratch(w, h, (shape, shapeCanvas) => {
         shape.drawImage(gc, 0, 0, w, h, 0, 0, w, h);
-        for (const r of shown) {
+        for (const rider of shown) {
+          const r = rider.layer,
+            blend = r.kind === "group" && r.through ? "normal" : r.blend;
           if (r.kind === "adjustment") applyAdjustment(g, w, h, r, m);
-          else if (r.blend === "normal") drawLayer(g, w, h, r, m, r.opacity, "source-atop");
+          else if (blend === "normal") drawLayer(g, w, h, rider, m, r.opacity, "source-atop");
           else
             withScratch(w, h, (t, tc) => {
-              drawLayer(t, w, h, r, m, 1, "source-over");
+              drawLayer(t, w, h, rider, m, 1, "source-over");
               t.globalCompositeOperation = "destination-in";
               t.drawImage(shapeCanvas, 0, 0, w, h, 0, 0, w, h);
               g.save();
               g.globalAlpha = r.opacity;
-              g.globalCompositeOperation = compositeOp(r.blend);
+              g.globalCompositeOperation = compositeOp(blend);
               g.drawImage(tc, 0, 0, w, h, 0, 0, w, h);
               g.restore();
             });
@@ -230,7 +272,7 @@ function paintStack(ctx: Ctx, w: number, h: number, layers: readonly Layer[], m:
       });
       ctx.save();
       ctx.globalAlpha = base.opacity;
-      ctx.globalCompositeOperation = compositeOp(base.blend);
+      ctx.globalCompositeOperation = op;
       ctx.drawImage(gc, 0, 0, w, h, 0, 0, w, h);
       ctx.restore();
     });
@@ -244,7 +286,7 @@ function paintStack(ctx: Ctx, w: number, h: number, layers: readonly Layer[], m:
 export function renderInto(target: Ctx, layers: readonly Layer[], m: Matrix, clip: Rect) {
   if (clip.w <= 0 || clip.h <= 0) return;
   withScratch(clip.w, clip.h, (s, sc) => {
-    paintStack(s, clip.w, clip.h, layers, multiply(translate(-clip.x, -clip.y), m));
+    paintStack(s, clip.w, clip.h, toTree(layers), multiply(translate(-clip.x, -clip.y), m));
     target.save();
     reset(target);
     target.clearRect(clip.x, clip.y, clip.w, clip.h);

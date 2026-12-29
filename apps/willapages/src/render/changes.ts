@@ -47,10 +47,16 @@ const changedLines = (a?: FrameLayout, b?: FrameLayout): [number, number] | null
 
 /**
  * The part of a page that looks different in another state of the document, so that typing and
- * dragging do not repaint all of it. Null when too much has changed to tell.
+ * dragging do not repaint all of it. Null when too much has changed to tell. It only compares
+ * documents: a profile that has loaded or the proof view change the whole page.
  */
 export const changedArea = (was: Doc, now: Doc, surface: Id): Rect | null => {
-  if (was.swatches !== now.swatches || was.setup !== now.setup) return null;
+  if (
+    was.swatches !== now.swatches ||
+    was.setup !== now.setup ||
+    was.customProfile !== now.customProfile
+  )
+    return null;
   const key = (d: Drawn) => `${d.surface} ${d.item.id}`;
   const before = new Map(drawList(was, surface).map((d) => [key(d), d])),
     after = new Map(drawList(now, surface).map((d) => [key(d), d]));

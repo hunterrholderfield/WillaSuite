@@ -12,6 +12,7 @@ import {
 } from "../engine/history";
 import type { SelectMode } from "../engine/selection";
 import type { BrushOptions } from "../engine/stroke";
+import { ancestors } from "../engine/tree";
 import {
   type DocState,
   type Layer,
@@ -69,6 +70,10 @@ export interface Session {
   placed: boolean;
   editMask: boolean;
   crop: Crop | null;
+  /** Layers picked along with the active one. */
+  picked: readonly string[];
+  /** Groups folded shut in the layers panel. */
+  closed: readonly string[];
 }
 
 export type Dialog =
@@ -278,14 +283,45 @@ export function commit(
     live: null,
     history: push(s.history, entry, s.saved),
     editMask: s.editMask && !!layer?.mask,
+    picked: after.activeId === s.state.activeId ? s.picked : [],
   });
   invalidate(null);
 }
 
-/** Changes what is selected without adding an undo step. */
+/** Changes what is selected without adding an undo step. Opens the groups around the layer. */
 export function setActiveLayer(id: string | null, editMask = false) {
-  patchSession((s) => ({ state: { ...s.state, activeId: id }, editMask }));
+  patchSession((s) => {
+    const layer = s.state.layers.find((l) => l.id === id),
+      around = layer ? ancestors(s.state.layers, layer).map((g) => g.id) : [];
+    return {
+      state: { ...s.state, activeId: id },
+      editMask,
+      picked: [],
+      closed: s.closed.filter((c) => !around.includes(c)),
+    };
+  });
 }
+
+/** Adds a layer to the picked ones, or takes it out again. */
+export function togglePicked(id: string) {
+  patchSession((s) => {
+    const { activeId } = s.state;
+    if (!activeId) return { state: { ...s.state, activeId: id } };
+    if (id !== activeId)
+      return {
+        picked: s.picked.includes(id) ? s.picked.filter((p) => p !== id) : [...s.picked, id],
+      };
+    // The active layer stepped out, so another picked one takes its place.
+    const [next, ...picked] = s.picked;
+    return next ? { state: { ...s.state, activeId: next }, picked, editMask: false } : {};
+  });
+}
+export const setPicked = (picked: readonly string[]) => patchSession({ picked });
+
+export const toggleClosed = (id: string) =>
+  patchSession((s) => ({
+    closed: s.closed.includes(id) ? s.closed.filter((c) => c !== id) : [...s.closed, id],
+  }));
 
 function travel(step: typeof undoStep, count = 1) {
   const s = session();
@@ -300,7 +336,14 @@ function travel(step: typeof undoStep, count = 1) {
   if (history === s.history) return;
   const layer = activeLayer(state);
   set({ editingText: null });
-  patchSession({ history, state, live: null, crop: null, editMask: s.editMask && !!layer?.mask });
+  patchSession({
+    history,
+    state,
+    live: null,
+    crop: null,
+    editMask: s.editMask && !!layer?.mask,
+    picked: [],
+  });
   invalidate(null);
 }
 export const undo = (n?: number) => travel(undoStep, n);
@@ -320,6 +363,8 @@ export function addSession(name: string, state: DocState, extra: Partial<Session
     placed: false,
     editMask: false,
     crop: null,
+    picked: [],
+    closed: [],
     ...extra,
   };
   set((st) => ({ sessions: [...st.sessions, s], activeId: id, editingText: null, dialog: null }));

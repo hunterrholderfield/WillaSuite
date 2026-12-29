@@ -1,14 +1,19 @@
 /** The panel at the lower right: styles, colors, layers and checks. */
-import { IconButton, Slider, Switch } from "@willasuite/ui";
+import { Button, IconButton, Slider, Switch } from "@willasuite/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { inGamut, inksToRgb, rgbToInks } from "../color/icc";
+import { hex, inksOf, screenRgb } from "../color/manage";
+import { profileOf } from "../color/profiles";
+import { inkLimit } from "../io/preflight";
 import { itemName, LAYER_COLORS, pageLabel, surfaceById } from "../model/doc";
-import { DEFAULT_CHAR, DEFAULT_PARA, styleProps, toCmyk, toRgb, wouldLoop } from "../model/style";
+import { DEFAULT_CHAR, DEFAULT_PARA, styleProps, wouldLoop } from "../model/style";
 import {
   BLACK,
   BODY,
   type CharProps,
   type CharStyle,
   type Color,
+  type Doc,
   type Id,
   type Item,
   PAPER,
@@ -18,7 +23,7 @@ import {
 } from "../model/types";
 import * as a from "../state/actions";
 import { breakMerge, edit, get, goToPage, select, set, useStore } from "../state/store";
-import { Chip, EditableName, Kinds, Select, TextField, useDoc } from "./controls";
+import { Chip, EditableName, Kinds, Select, TextField, useCss, useDoc } from "./controls";
 import { type Fmt, TextBasics, TextMore } from "./Format";
 import { Icon } from "./icons";
 import { type Issue, local, reveal, setLocal, type Tab, useLocal } from "./local";
@@ -256,10 +261,6 @@ const Styles = () => {
 
 /* ---------- colors ---------- */
 
-const hex = (c: Color) =>
-  `#${toRgb(c)
-    .map((v) => Math.round(v).toString(16).padStart(2, "0"))
-    .join("")}`;
 const fromHex = (text: string): Color | null => {
   const m = /^#?([\da-f]{3}|[\da-f]{6})$/i.exec(text.trim());
   if (!m) return null;
@@ -267,13 +268,14 @@ const fromHex = (text: string): Color | null => {
   const at = (i: number) => Number.parseInt(h.slice(i, i + 2), 16);
   return { space: "rgb", r: at(0), g: at(2), b: at(4) };
 };
-const asSpace = (c: Color, space: Color["space"]): Color => {
-  if (c.space === space) return c;
+/** The same look in the other model, worked out for the paper the document is printed on. */
+const asSpace = (doc: Doc, color: Color, space: Color["space"]): Color => {
+  if (color.space === space) return color;
   if (space === "cmyk") {
-    const [cc, m, y, k] = toCmyk(c);
-    return { space, c: cc, m, y, k };
+    const [c, m, y, k] = inksOf(doc, color).map(Math.round);
+    return { space, c, m, y, k };
   }
-  const [r, g, b] = toRgb(c);
+  const [r, g, b] = screenRgb(doc, color);
   return { space: "rgb", r, g, b };
 };
 const PARTS = {
@@ -289,13 +291,53 @@ const PARTS = {
     ["b", "Blue"],
   ],
 } as const;
-const describe = (c: Color) =>
-  c.space === "cmyk"
-    ? `C${Math.round(c.c)} M${Math.round(c.m)} Y${Math.round(c.y)} K${Math.round(c.k)}`
-    : hex(c);
+const inkNames = (inks: number[]) => inks.map((v, i) => `${"CMYK"[i]}${Math.round(v)}`).join(" ");
+const describe = (doc: Doc, c: Color) =>
+  c.space === "cmyk" ? inkNames(inksOf(doc, c)) : hex(screenRgb(doc, c));
+
+/** What a color takes to print, and what to do when that does not work. */
+const InPrint = ({ s }: { s: Swatch }) => {
+  const doc = useDoc(),
+    profile = profileOf(doc);
+  // Nothing to say about colors that are not mixed from the four inks, or never printed.
+  if (!profile || s.spot) return null;
+  const inks = inksOf(doc, s.color),
+    total = Math.round(inks.reduce((a, b) => a + b, 0)),
+    limit = inkLimit(doc);
+  const { color } = s;
+  const rgb = color.space === "rgb" ? screenRgb(doc, color) : null;
+  return (
+    <>
+      <p className={total > limit ? "note low" : "note"}>
+        {rgb ? `Prints as ${inkNames(inks)}. ` : ""}Total ink: {total}%.
+        {total > limit && ` More than ${limit}% may smear on this paper.`}
+      </p>
+      {rgb && !inGamut(profile, rgb) && (
+        <div className="unprintable" role="status">
+          <Icon name="warning" />
+          <p>
+            Inks cannot make this color. It will look duller in print, more like this:{" "}
+            <i style={{ background: hex(inksToRgb(profile, rgbToInks(profile, rgb))) }} />
+          </p>
+          <Button
+            onClick={() => {
+              const [r, g, b] = inksToRgb(profile, rgbToInks(profile, rgb));
+              a.patchSwatch(s.id, { color: { space: "rgb", r, g, b } });
+            }}
+          >
+            Use the closest printable color
+          </Button>
+        </div>
+      )}
+    </>
+  );
+};
 
 const SwatchEditor = ({ s }: { s: Swatch }) => {
   const fixed = s.id === PAPER || s.id === BLACK;
+  const doc = useDoc(),
+    shown = useCss(doc, { swatch: s.id, tint: 100 }),
+    code = hex(screenRgb(doc, s.color));
   const put = (p: Partial<Swatch>, merge?: string) => a.patchSwatch(s.id, p, merge);
   return (
     <div className="editor">
@@ -303,7 +345,7 @@ const SwatchEditor = ({ s }: { s: Swatch }) => {
         <IconButton label="Back to all colors" onClick={() => setLocal({ swatch: null })}>
           <Icon name="back" />
         </IconButton>
-        <span className="big-chip" style={{ background: hex(s.color) }} />
+        <span className="big-chip" style={{ background: shown }} />
         <h3 className="cut">{s.name}</h3>
         {!fixed && (
           <IconButton
@@ -333,7 +375,7 @@ const SwatchEditor = ({ s }: { s: Swatch }) => {
               ["cmyk", "CMYK for print"],
               ["rgb", "RGB for screen"],
             ]}
-            onChange={(space) => put({ color: asSpace(s.color, space) })}
+            onChange={(space) => put({ color: asSpace(doc, s.color, space) })}
           />
           {/* biome-ignore lint/a11y/noStaticElementInteractions: only notes when a drag has ended. */}
           <div className="channels" onPointerUp={breakMerge} onBlur={breakMerge}>
@@ -351,12 +393,13 @@ const SwatchEditor = ({ s }: { s: Swatch }) => {
               />
             ))}
           </div>
+          <InPrint s={s} />
           <TextField
             label="Hex"
-            value={hex(s.color)}
+            value={code}
             onChange={(t) => {
               const c = fromHex(t);
-              if (c) put({ color: asSpace(c, s.color.space) });
+              if (c) put({ color: asSpace(doc, c, s.color.space) });
             }}
           />
           <Switch
@@ -372,6 +415,8 @@ const SwatchEditor = ({ s }: { s: Swatch }) => {
 const Colors = () => {
   const doc = useDoc(),
     open = useLocal((s) => s.swatch);
+  // Numbers worked out through the profile, once it has loaded.
+  useStore((s) => s.colorRev);
   const s = doc.swatches.find((x) => x.id === open);
   if (s) return <SwatchEditor key={s.id} s={s} />;
   return (
@@ -383,7 +428,11 @@ const Colors = () => {
           onClick={() => {
             const id = a.addSwatch({
               name: `Color ${doc.swatches.length + 1}`,
-              color: { space: "cmyk", c: 60, m: 20, y: 30, k: 0 },
+              color: asSpace(
+                doc,
+                { space: "cmyk", c: 60, m: 20, y: 30, k: 0 },
+                doc.setup.profile ? "cmyk" : "rgb",
+              ),
               spot: false,
             });
             setLocal({ swatch: id });
@@ -403,7 +452,7 @@ const Colors = () => {
           <Chip doc={doc} paint={{ swatch: x.id, tint: 100 }} />
           <span className="cut">{x.name}</span>
           {x.spot && <small className="badge">Spot</small>}
-          <small>{describe(x.color)}</small>
+          <small>{describe(doc, x.color)}</small>
         </button>
       ))}
     </>

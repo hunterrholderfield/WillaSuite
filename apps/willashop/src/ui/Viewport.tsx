@@ -13,7 +13,8 @@ import {
   transformRect,
   union,
 } from "../engine/geometry";
-import type { Selection } from "../engine/types";
+import { ancestors } from "../engine/tree";
+import type { Layer, Selection } from "../engine/types";
 import { finishText } from "../state/actions";
 import {
   type BrushTool,
@@ -40,6 +41,7 @@ import {
   handlePoint,
   hints,
   hitGrip,
+  pickLayerAt,
   polygon,
   startCrop,
   toDoc,
@@ -166,7 +168,10 @@ class Painter {
       cc.clearRect(0, 0, size.w, size.h);
       renderInto(cc, d.layers, m, clip);
     } else if (this.dirty && !isEmpty(this.dirty)) {
-      const pad = Math.max(0, ...d.layers.map((l) => stylePadding(l.style)));
+      // A group's shadow spreads the shadows inside it further.
+      const spread = (l: Layer) =>
+        [l, ...ancestors(d.layers, l)].reduce((sum, x) => sum + stylePadding(x.style), 0);
+      const pad = Math.max(0, ...d.layers.map(spread));
       renderInto(
         cc,
         d.layers,
@@ -574,8 +579,14 @@ export function Viewport() {
       painter.space = false;
       cursor();
     };
-    const dbl = () => {
-      if (get().tool === "lasso" && polygon.points.length) closePolygon();
+    const dbl = (e: MouseEvent) => {
+      const s = session(),
+        { tool } = get();
+      if (tool === "lasso" && polygon.points.length) closePolygon();
+      else if (s && tool === "move") {
+        const r = el.getBoundingClientRect();
+        pickLayerAt(s, toDoc(s, e.clientX - r.left, e.clientY - r.top));
+      }
     };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);

@@ -4,11 +4,13 @@ import { saveFile, stem } from "../io/files";
 import { exportPdf } from "../io/pdf";
 import { exportPng } from "../io/png";
 import { pageLabel } from "../model/doc";
+import type { ProfileId } from "../model/types";
 import { get, set, toast, useStore } from "../state/store";
 import { ensureFonts } from "../text/fonts";
 import { Check, Kinds, Num, Select } from "./controls";
 import { Icon } from "./icons";
 import { setLocal, useLocal } from "./local";
+import { PrintingOn, profileName } from "./PrintingOn";
 import { parseRange } from "./pageRange";
 import { sizeLabel } from "./units";
 import { zip } from "./zip";
@@ -22,6 +24,9 @@ interface Options {
   bleed: boolean;
   marks: boolean;
   color: "cmyk" | "rgb";
+  x4: boolean;
+  /** What a document made for screens is printed on. */
+  profile: ProfileId;
   /** 0 keeps pictures as they are. */
   imageDpi: number;
   bookmarks: boolean;
@@ -36,6 +41,8 @@ const START: Options = {
   bleed: true,
   marks: true,
   color: "cmyk",
+  x4: true,
+  profile: "coated-eu",
   imageDpi: 300,
   bookmarks: false,
   dpi: 144,
@@ -119,6 +126,8 @@ export const ExportDialog = () => {
           imageDpi: o.imageDpi || null,
           title: name,
           bookmarks: !print && o.bookmarks,
+          standard: print && o.color === "cmyk" && o.x4 ? "x4" : null,
+          ...(print && !setup.profile ? { profile: o.profile } : {}),
         });
         done = await saveFile(`${name}.pdf`, bytes, { name: "PDF", extensions: ["pdf"] });
       }
@@ -208,15 +217,33 @@ export const ExportDialog = () => {
         ) : (
           <>
             {o.format === "print" && (
-              <Select
-                label="Colors"
-                value={o.color}
-                options={[
-                  ["cmyk", "CMYK inks"],
-                  ["rgb", "RGB, converted by the printer"],
-                ]}
-                onChange={(color) => put({ color })}
-              />
+              <>
+                <Select
+                  label="Colors"
+                  value={o.color}
+                  options={[
+                    ["cmyk", "CMYK inks"],
+                    ["rgb", "RGB, converted by the printer"],
+                  ]}
+                  onChange={(color) => put({ color })}
+                />
+                {o.color === "cmyk" &&
+                  (setup.profile ? (
+                    <div className="field">
+                      <span>Printing on</span>
+                      <span>
+                        {profileName({ profile: setup.profile, customProfile: doc.customProfile })}
+                      </span>
+                    </div>
+                  ) : (
+                    <PrintingOn
+                      value={{ profile: o.profile, customProfile: null }}
+                      screen={false}
+                      open={false}
+                      onChange={(profile) => profile && put({ profile })}
+                    />
+                  ))}
+              </>
             )}
             <Select
               label="Pictures"
@@ -241,6 +268,15 @@ export const ExportDialog = () => {
                   onChange={(bleed) => put({ bleed })}
                 />
                 <Check label="Crop marks" checked={o.marks} onChange={(marks) => put({ marks })} />
+                {o.color === "cmyk" && (
+                  <>
+                    <Check label="PDF/X-4" checked={o.x4} onChange={(x4) => put({ x4 })} />
+                    <p className="note">
+                      A standard for files that go to print. It tells the print shop which paper and
+                      inks the colors were made for. Leave it on unless they ask for something else.
+                    </p>
+                  </>
+                )}
               </>
             )}
             {setup.facing && (
@@ -262,7 +298,9 @@ export const ExportDialog = () => {
       </div>
       <p className="note">
         {o.format === "print"
-          ? "For a print shop. Fonts are included and colors are kept as inks."
+          ? o.color === "rgb"
+            ? "Fonts are included. Colors and photos stay as they are on screen, and the print shop turns them into inks."
+            : "Ready for a print shop. Fonts are included, your CMYK colors keep their exact inks, and photos and RGB colors are turned into inks for this paper."
           : o.format === "screen"
             ? "For reading and sending. Links can be clicked and the file stays small."
             : `Each picture is ${px[0]} × ${px[1]} pixels.${(pages?.length ?? 0) > 1 ? " Several pages come together in one ZIP file." : ""}`}

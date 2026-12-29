@@ -284,7 +284,7 @@ const drawCrop = (ctx: Ctx, doc: Doc, c: Colors) => {
   const { on, frame, item } = crop,
     asset = doc.assets[item.asset as Id],
     { x, y } = item.content;
-  const img = picture(asset, frame.w * get().view.z * dpr);
+  const img = picture(doc, asset, frame.w * get().view.z * dpr, get().proof);
   ctx.save();
   into(ctx, on);
   // Only around the frame: inside it the picture shows as it is.

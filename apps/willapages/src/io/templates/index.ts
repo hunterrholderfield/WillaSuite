@@ -56,7 +56,7 @@ export const templates: Template[] = [
     id: "novel",
     name: "Novel",
     summary: "Title pages, chapters and running heads",
-    pages: "12 pages, 129 × 198 mm",
+    pages: "10 pages, 129 × 198 mm",
     make: novel,
   },
   {

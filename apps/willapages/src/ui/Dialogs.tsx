@@ -1,7 +1,7 @@
 import { Button, Dialog, Segmented } from "@willasuite/ui";
 import { useState } from "react";
 import { newDoc } from "../model/doc";
-import type { Setup } from "../model/types";
+import type { CustomProfile, Setup } from "../model/types";
 import { setSetup, typeAtCaret } from "../state/actions";
 import { COMMANDS, canRun, keyLabel, run } from "../state/commands";
 import { confirmDiscard, newFile } from "../state/files";
@@ -11,15 +11,20 @@ import { Check, Icons, Kinds, Num, Select } from "./controls";
 import { ExportDialog } from "./Export";
 import { local, setLocal, useLocal } from "./local";
 import { Mascot } from "./mascot";
+import { PrintingOn } from "./PrintingOn";
 import { PRESETS, type Preset, presetSize, setupFor, setupProblem } from "./presets";
 import { UNITS } from "./units";
 
 export const close = () => set({ dialog: null });
 
 /** Makes a document, unless there is unsaved work that the person wants to keep. */
-export const create = async (setup: Setup, pages = 1) => {
+export const create = async (
+  setup: Setup,
+  pages = 1,
+  customProfile: CustomProfile | null = null,
+) => {
   if (!(await confirmDiscard())) return;
-  newFile(newDoc(setup, pages));
+  await newFile({ ...newDoc(setup, pages), customProfile });
   close();
 };
 
@@ -104,7 +109,8 @@ const NewDialog = () => {
   const [use, setUse] = useState(first.use),
     [picked, setPicked] = useState<string | null>(first.id),
     [s, setS] = useState(() => setupFor(first)),
-    [pages, setPages] = useState(1);
+    [pages, setPages] = useState(1),
+    [own, setOwn] = useState<CustomProfile | null>(null);
   const pick = (p: Preset) => {
     setPicked(p.id);
     setS({ ...setupFor(p), facing: s.facing });
@@ -116,7 +122,7 @@ const NewDialog = () => {
       title="New document"
       onClose={close}
       footer={
-        <Button variant="primary" disabled={!!problem} onClick={() => void create(s, pages)}>
+        <Button variant="primary" disabled={!!problem} onClick={() => void create(s, pages, own)}>
           Create
         </Button>
       }
@@ -158,6 +164,13 @@ const NewDialog = () => {
           onChange={(v) => setPages(Math.round(v))}
         />
       </div>
+      <PrintingOn
+        value={{ profile: s.profile, customProfile: own }}
+        onChange={(profile, custom) => {
+          if (custom) setOwn(custom);
+          setS((s) => ({ ...s, profile }));
+        }}
+      />
       <SetupFields
         s={s}
         put={(p) => {
@@ -171,7 +184,8 @@ const NewDialog = () => {
 };
 
 const SetupDialog = () => {
-  const [s, setS] = useState(() => get().doc.setup);
+  const [s, setS] = useState(() => get().doc.setup),
+    [own, setOwn] = useState(() => get().doc.customProfile);
   const put = (p: Partial<Setup>) => setS({ ...s, ...p }),
     problem = setupProblem(s);
   return (
@@ -185,7 +199,7 @@ const SetupDialog = () => {
           disabled={!!problem}
           onClick={() => {
             const { w, h, facing } = get().doc.setup;
-            setSetup(s);
+            setSetup(s, own);
             close();
             if (w !== s.w || h !== s.h || facing !== s.facing) zoomToFit();
           }}
@@ -196,6 +210,13 @@ const SetupDialog = () => {
     >
       <div className="wide-dialog" hidden />
       <SetupFields s={s} put={put} />
+      <PrintingOn
+        value={{ profile: s.profile, customProfile: own }}
+        onChange={(profile, custom) => {
+          if (custom) setOwn(custom);
+          setS((s) => ({ ...s, profile }));
+        }}
+      />
       <Select
         label="Hyphenate words as"
         value={s.language}
@@ -208,7 +229,8 @@ const SetupDialog = () => {
         onChange={(language) => put({ language })}
       />
       <p className={problem ? "note low" : "note"}>
-        {problem ?? "Items stay where they are, measured from the top left of each page."}
+        {problem ??
+          "Items stay where they are, measured from the top left of each page. A different paper changes how colors look, never their inks."}
       </p>
     </Dialog>
   );

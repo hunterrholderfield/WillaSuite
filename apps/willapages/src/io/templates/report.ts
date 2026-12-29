@@ -22,12 +22,12 @@ export const report = (): Doc => {
     },
     6,
     palette({
-      forest: ["Forest", "#21402f"],
-      leaf: ["Leaf", "#5b8c4f"],
-      tomato: ["Tomato", "#cf4a2c"],
-      squash: ["Squash", "#e9a13b"],
-      straw: ["Straw", "#f4efe1"],
-      soil: ["Soil", "#2b2623"],
+      forest: ["Forest", "#21402f", [59, 0, 55, 82]],
+      leaf: ["Leaf", "#5b8c4f", [71, 31, 83, 0]],
+      tomato: ["Tomato", "#cf4a2c", [17, 82, 89, 0]],
+      squash: ["Squash", "#e9a13b", [8, 41, 83, 0]],
+      straw: ["Straw", "#f4efe1", [5, 6, 13, 0]],
+      soil: ["Soil", "#2b2623", [0, 0, 0, 100]],
     }),
     [
       style(
@@ -85,7 +85,7 @@ export const report = (): Doc => {
       style(
         "label",
         "Label",
-        { weight: 600, size: 7.8, leading: 12, tracking: 60, caps: "all", color: c("leaf") },
+        { weight: 600, size: 8, leading: 12, tracking: 60, caps: "all", color: c("leaf") },
         { after: 0, hyphenate: false },
       ),
       style(
@@ -133,7 +133,7 @@ export const report = (): Doc => {
   );
   foot.text(
     [R - 80, H - 42, 80, 14],
-    [p("caption", CH.pageNumber, { align: "right" }, { weight: 600, color: c("forest") })],
+    [p("caption", CH.pageNumber, { align: "right" }, { weight: 600, size: 8, color: c("forest") })],
     { name: "Page number" },
   );
   m.plain(1);

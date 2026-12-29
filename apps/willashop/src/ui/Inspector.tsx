@@ -7,8 +7,10 @@ import { luma } from "../engine/color";
 import { flatten } from "../engine/compositor";
 import { FONTS } from "../engine/content";
 import { FILTERS, type FilterType } from "../engine/filters";
+import { backdrop } from "../engine/tree";
 import {
   BLEND_MODES,
+  type BlendMode,
   type DocState,
   type Layer,
   type LayerStyle,
@@ -380,7 +382,7 @@ function ToolOptions({ tool }: { tool: Tool }) {
 
 /** An outline of how many pixels have each brightness, for the picture under an adjustment layer. */
 function useHistogram(d: DocState, layer: Layer): string {
-  const below = d.layers.slice(0, d.layers.indexOf(layer)),
+  const below = backdrop(d.layers, layer),
     key = below.map((l) => l.id).join();
   return useMemo(() => {
     const c = flatten(
@@ -679,6 +681,11 @@ function Effects({ layer }: { layer: Layer }) {
   );
 }
 
+const GROUP_BLENDS: readonly (readonly [BlendMode | "through", string])[] = [
+  ["through", "Pass through"],
+  ...BLEND_MODES,
+];
+
 function LayerSection() {
   const doc = useSession((s) => s.state)!,
     layer = activeLayer(doc);
@@ -690,7 +697,8 @@ function LayerSection() {
     );
   const up = (label: string, patch: Partial<Layer>, key?: string) =>
     updateLayer(layer.id, label, patch, key);
-  const index = doc.layers.indexOf(layer);
+  const first = doc.layers.find((l) => l.parent === layer.parent) === layer,
+    group = layer.kind === "group";
   return (
     <Section title={layer.kind === "adjustment" ? ADJUSTMENTS[layer.adjustment].label : layer.name}>
       {layer.kind === "adjustment" && <AdjustmentFields key={layer.id} layer={layer} doc={doc} />}
@@ -708,12 +716,17 @@ function LayerSection() {
       {layer.kind !== "adjustment" && (
         <Choice
           label="Blending"
-          value={layer.blend}
-          options={BLEND_MODES}
-          onChange={(blend) => up("Change blending", { blend })}
+          value={group && layer.through ? "through" : layer.blend}
+          options={group ? GROUP_BLENDS : BLEND_MODES}
+          onChange={(v) =>
+            up(
+              "Change blending",
+              v === "through" ? { through: true } : { blend: v, ...(group && { through: false }) },
+            )
+          }
         />
       )}
-      {index > 0 && (
+      {!first && (
         <Check
           label="Clip to the layer below"
           checked={layer.clipped}
@@ -721,7 +734,7 @@ function LayerSection() {
         />
       )}
       <Check
-        label="Lock layer"
+        label={group ? "Lock group" : "Lock layer"}
         checked={layer.locked}
         onChange={(locked) => up(locked ? "Lock layer" : "Unlock layer", { locked })}
       />

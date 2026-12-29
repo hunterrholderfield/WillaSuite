@@ -36,7 +36,7 @@ export const TOOL_GROUPS: ToolDef[][] = [
       label: "Move",
       key: "v",
       icon: Move,
-      hint: "Drag to move. Use the handles to scale or rotate. Hold Shift on a corner to stretch freely.",
+      hint: "Drag to move. Use the handles to scale or rotate. Hold Shift on a corner to stretch freely. Double-click picks a layer inside a group.",
     },
     {
       id: "marquee",
