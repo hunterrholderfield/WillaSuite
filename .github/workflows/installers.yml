@@ -4,6 +4,9 @@ name: Installers
 # Actions minutes than Linux, so this runs only when the desktop side changes, and
 # only for the apps that changed (see .github/scripts/pick-apps.sh). To build every app,
 # start this workflow by hand from the Actions tab.
+#
+# The suite jobs then put the hub and all apps into one installer per system, where people
+# pick the apps they want. They run when every app was built, or when the installer changed.
 on:
   workflow_dispatch:
   pull_request:
@@ -13,8 +16,11 @@ on:
       - "Cargo.*"
       - ".github/workflows/installers.yml"
       - ".github/scripts/pick-apps.sh"
+      - "installer/**"
+      - "packages/catalog/apps.json"
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -26,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       apps: ${{ steps.pick.outputs.apps }}
+      suite: ${{ steps.pick.outputs.suite }}
     steps:
       # A pull request is checked out already merged into its target, so comparing with
       # the first parent gives exactly what the pull request changes.
@@ -33,15 +40,29 @@ jobs:
         with:
           fetch-depth: 2
       - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          every=$(.github/scripts/pick-apps.sh all)
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"
             apps=$(.github/scripts/pick-apps.sh < "$RUNNER_TEMP/changed")
           else
-            apps=$(.github/scripts/pick-apps.sh all)
+            apps=$every
           fi
           echo "Building: $apps"
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          # The run whose app installers go into the suite installer. A pull request that
+          # did not build them all tries the installer with the newest full set from main.
+          suite=
+          if [ "$apps" = "$every" ]; then
+            suite=$GITHUB_RUN_ID
+          elif grep -qE '^(installer/|packages/catalog/apps\.json|\.github/workflows/installers\.yml)' "$RUNNER_TEMP/changed"; then
+            suite=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow installers.yml --branch main \
+              --event workflow_dispatch --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$suite" ] || { echo "::error::Start this workflow by hand on main first."; exit 1; }
+          fi
+          echo "suite=$suite" >> "$GITHUB_OUTPUT"
 
   build:
     needs: pick
@@ -103,3 +124,62 @@ jobs:
             target/release/bundle/**/*-setup.exe
           if-no-files-found: error
           retention-days: 14
+
+  suite:
+    needs: [pick, build]
+    # A skipped build is fine: the app installers then come from an earlier run.
+    if: ${{ !cancelled() && needs.pick.outputs.suite != '' && !contains(needs.*.result, 'failure') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux, artifact: Linux, os: ubuntu-24.04 }
+          - { system: windows, artifact: Windows, os: ubuntu-24.04 }
+          - { system: mac, artifact: macOS, os: macos-26-intel }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - if: matrix.system == 'windows'
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: gh run download "$RUN" --pattern '*-${{ matrix.artifact }}' --dir "$RUNNER_TEMP/apps"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ needs.pick.outputs.suite }}
+      - run: node installer/build.mjs ${{ matrix.system }} "$RUNNER_TEMP/apps" "$RUNNER_TEMP/suite"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suite-${{ matrix.artifact }}
+          path: ${{ runner.temp }}/suite
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Try it with apt and dnf
+        if: matrix.system == 'linux'
+        run: |
+          sudo sh "$RUNNER_TEMP/suite/WillaSuite-Setup-Linux.run" --apps willashop,willacut
+          test -x /usr/bin/willasuite && test -x /usr/bin/willashop && test -x /usr/bin/willacut
+          test ! -e /usr/bin/willadraw
+          docker run --rm -v "$RUNNER_TEMP/suite:/suite:ro" fedora:43 sh -euc '
+            sh /suite/WillaSuite-Setup-Linux.run --all
+            ls /usr/bin/willasuite /usr/bin/willashop /usr/bin/willadraw /usr/bin/willaeffects \
+              /usr/bin/willacut /usr/bin/willasound /usr/bin/willapages'
+      - name: Try it
+        if: matrix.system == 'mac'
+        run: installer/mac/test.sh "$RUNNER_TEMP/suite/WillaSuite-Setup-Mac.pkg"
+
+  try-windows:
+    needs: [pick, suite]
+    if: ${{ !cancelled() && needs.pick.outputs.suite != '' && needs.suite.result == 'success' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: suite-Windows
+          path: suite
+      - run: installer/windows/test.ps1 suite/WillaSuite-Setup-Windows.exe
+        shell: pwsh

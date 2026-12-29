@@ -73,14 +73,15 @@ export function Hub() {
               Choose its location…
             </Button>
             <Button variant="primary" onClick={() => void hub.openDownloads()}>
-              Get {missing?.name}
+              Get the installer
             </Button>
           </>
         }
       >
         <p>
-          Download {missing?.name} from the WillaSuite page and install it, then come back here. If
-          you already have it on this computer, choose where it is.
+          Run the WillaSuite installer again and tick {missing?.name}. If you no longer have the
+          installer, get it from the WillaSuite page. If you already have {missing?.name} on this
+          computer, choose where it is.
         </p>
       </Dialog>
 

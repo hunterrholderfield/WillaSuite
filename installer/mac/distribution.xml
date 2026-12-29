@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>WillaSuite</title>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <license file="license.txt"/>
+  <!-- "always" shows the list of apps to everyone, not only after pressing Customize. -->
+  <options customize="always" require-scripts="false" rootVolumeOnly="true" hostArchitectures="arm64"/>
+  <domains enable_localSystem="true"/>
+  <volume-check>
+    <allowed-os-versions><os-version min="11.0"/></allowed-os-versions>
+  </volume-check>
+  <product id="ing.anomaliz.willasuite" version="{{version}}"/>
+  <choices-outline>
+{{outline}}
+  </choices-outline>
+{{choices}}
+</installer-gui-script>

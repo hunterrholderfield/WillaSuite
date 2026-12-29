@@ -8,6 +8,8 @@ export interface WillaApp {
   id: string;
   name: string;
   summary: string;
+  /** One or two short sentences, shown beside the app in the installers. No quotation marks. */
+  description: string;
   color: string;
   stage: AppStage;
   /** File extensions the hub hands to this app, lower case and without the dot. */

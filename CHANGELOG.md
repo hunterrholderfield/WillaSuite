@@ -12,3 +12,4 @@ The first version of WillaSuite: a hub and six creative apps, free and open sour
 - **WillaCut** edits video, with color correction, transitions, titles and captions.
 - **WillaSound** records, repairs and mixes audio.
 - **WillaPages** lays out pages for print and screen, and exports PDF with print colors.
+- **One installer** has the hub and every app, and lets you pick the ones you want.

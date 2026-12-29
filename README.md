@@ -12,11 +12,11 @@
 
 </div>
 
-WillaSuite is a set of free creative apps with one hub to open them from. There are apps for photos, drawings, motion graphics, video, sound and page layout. Each one is a separate download, so you only install what you need.
+WillaSuite is a set of free creative apps with one hub to open them from. There are apps for photos, drawings, motion graphics, video, sound and page layout. One installer has them all, and you pick the ones you want.
 
 ## [Download WillaSuite](https://github.com/hunterrholderfield/willasuite/releases/latest)
 
-The download page has install steps for Windows, Mac (Apple silicon only) and Linux. Install the hub first, then whichever apps you want.
+The download page has install steps for Windows, Mac (Apple silicon only) and Linux. The installer always adds the hub, shows what each app does, and lets you pick all of them or just a few. Run it again to add more.
 
 ![The WillaSuite hub, with the six apps hanging from a dog collar and a list of recent files below](docs/images/hub.png)
 
