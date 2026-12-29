@@ -137,12 +137,13 @@ describe("files that cannot be trusted", () => {
   });
 
   it("cannot fill the memory", async () => {
-    const zeros = new Uint8Array(80 * 2 ** 20),
+    // Just over what a session may unpack to, because packing it is the slow part.
+    const zeros = new Uint8Array(66 * 2 ** 20),
       bomb = zipSync({ "session.json": strToU8('{"version":1}'), "audio/1.wav": zeros });
     expect(bomb.length).toBeLessThan(200_000);
     await expect(readSession(bomb)).rejects.toThrow("damaged");
     await expect(readSession(zipSync({ "session.json": zeros }))).rejects.toThrow("damaged");
-  });
+  }, 30_000);
 
   it("are repaired where possible", async () => {
     const bytes = await writeSession(full()),
