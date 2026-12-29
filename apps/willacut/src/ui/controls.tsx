@@ -5,6 +5,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { parseTimecode, timecode } from "../core/time";
+import type { Rate } from "../core/types";
 import { endGesture } from "../state/store";
 
 /** Follows a pointer until it is released, then closes the undo step. */
@@ -80,6 +82,8 @@ export function NumberField(p: {
   step?: number;
   unit?: string;
   disabled?: boolean;
+  /** Several things are being edited and their numbers differ. */
+  mixed?: boolean;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const step = p.step ?? 1;
@@ -113,7 +117,8 @@ export function NumberField(p: {
     );
   return (
     <span
-      className="num"
+      className={`num${p.mixed ? " mixed" : ""}`}
+      title={p.mixed ? "The selected clips have different values" : undefined}
       role="spinbutton"
       tabIndex={p.disabled ? -1 : 0}
       aria-label={p.label}
@@ -264,6 +269,158 @@ export function IconButton(p: {
   );
 }
 
+/** A plain slider that forms one undo step per drag. */
+export function Slider(p: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  label: string;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+  vertical?: boolean;
+  /** Double-click goes back to this. */
+  reset?: number;
+}) {
+  const at = (Math.min(p.max, Math.max(p.min, p.value)) - p.min) / (p.max - p.min);
+  return (
+    <input
+      type="range"
+      className={p.vertical ? "slider vertical" : "slider"}
+      style={{ "--at": at } as React.CSSProperties}
+      min={p.min}
+      max={p.max}
+      step={p.step ?? 1}
+      value={p.value}
+      aria-label={p.label}
+      disabled={p.disabled}
+      onChange={(e) => p.onChange(Number(e.target.value))}
+      onPointerUp={endGesture}
+      onBlur={endGesture}
+      onKeyDown={(e) => e.stopPropagation()}
+      onDoubleClick={() => {
+        if (p.reset === undefined) return;
+        p.onChange(p.reset);
+        endGesture();
+      }}
+    />
+  );
+}
+
+/** A frame number shown and typed as timecode. */
+export function TimeField(p: {
+  rate: Rate;
+  frame: number;
+  onChange: (frame: number) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = timecode(p.rate, p.frame);
+  const commit = () => {
+    const f = draft === null ? null : parseTimecode(p.rate, draft, p.frame);
+    if (f !== null && f !== p.frame) {
+      p.onChange(f);
+      endGesture();
+    }
+    setDraft(null);
+  };
+  return (
+    <input
+      className="tc"
+      type="text"
+      aria-label={p.label}
+      disabled={p.disabled}
+      spellCheck={false}
+      value={draft ?? text}
+      onFocus={(e) => {
+        setDraft(text);
+        e.target.select();
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          commit();
+          e.currentTarget.blur();
+        }
+        if (e.key === "Escape") {
+          setDraft(null);
+          e.currentTarget.value = text;
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
+/** A row of tabs. Arrow keys move between them. */
+export function Tabs<T extends string>(p: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div
+      className="tabs"
+      role="tablist"
+      aria-label={p.label}
+      onKeyDown={(e) => {
+        const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!by) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const i = p.options.findIndex(([v]) => v === p.value);
+        const next = (i + by + p.options.length) % p.options.length;
+        p.onChange(p.options[next][0]);
+        (e.currentTarget.children[next] as HTMLElement).focus();
+      }}
+    >
+      {p.options.map(([v, l]) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={v === p.value}
+          tabIndex={v === p.value ? 0 : -1}
+          onClick={() => p.onChange(v)}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Sections that are closed. Kept here so that they stay so as the selection changes. */
+const closed = new Set<string>(["Caption style"]);
+
+export function Section(p: { title: string; children: ReactNode; actions?: ReactNode }) {
+  const [open, setOpen] = useState(!closed.has(p.title));
+  return (
+    <section className="sect">
+      <header>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            if (open) closed.add(p.title);
+            else closed.delete(p.title);
+            setOpen(!open);
+          }}
+        >
+          <Icon name={open ? "open" : "closed"} />
+          {p.title}
+        </button>
+        {p.actions}
+      </header>
+      {open && <div className="sect-body">{p.children}</div>}
+    </section>
+  );
+}
+
 export interface MenuItem {
   label: string;
   keys?: string;
@@ -398,6 +555,21 @@ const ICONS = {
   transition: "M2 4h12v8H2zM2 12 14 4",
   caption: "M2 3.5h12v9H2zM4.5 9.5h4M10.5 9.5h1M4.5 7h2M8.5 7h3",
   fit: "M2.5 6V3h3M13.5 6V3h-3M2.5 10v3h3M13.5 10v3h-3",
+  back: "M11.5 2.5 3 8l8.5 5.5z",
+  stepBack: "M12.5 3.5 8 8l4.5 4.5zM5 3.5v9",
+  stepOn: "M3.5 3.5 8 8l-4.5 4.5zM11 3.5v9",
+  append: "M2 5h6v6H2zM14 3v10M10 8h3M11.2 6.2 13 8l-1.8 1.8",
+  camera: "M2 5h3l1-1.8h4L11 5h3v8H2zM10.2 9a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0",
+  crop: "M4.5 1.5v10h10M1.5 4.5h10v10",
+  safe: "M2 3h12v10H2zM4.5 5.5h7v5h-7z",
+  list: "M2.5 4h2M6.5 4h7M2.5 8h2M6.5 8h7M2.5 12h2M6.5 12h7",
+  grid: "M2.5 3h4.5v4H2.5zM9 3h4.5v4H9zM2.5 9h4.5v4H2.5zM9 9h4.5v4H9z",
+  import: "M8 2.5v7.5M5 7l3 3 3-3M2.5 11v2.5h11V11",
+  export: "M8 10V2.5M5 5.5l3-3 3 3M2.5 11v2.5h11V11",
+  split: "M8 2v12M6 5H2v6h4M10 5h4v6h-4",
+  merge: "M2 4h12v8H2zM5 8h6M9.5 6.3 11 8 9.5 9.7M6.5 6.3 5 8l1.5 1.7",
+  pencil: "M3 13l.7-3L10.5 3.2l2.3 2.3L6 12.3z",
+  newBin: "M2 4h4l1.5 1.5H14V13H2zM8 7.3v4M6 9.3h4",
   warn: "M8 2.5 14 13H2zM8 6.5v3M8 11.3h.01",
 } as const;
 export type IconName = keyof typeof ICONS;

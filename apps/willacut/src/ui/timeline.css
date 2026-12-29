@@ -1,0 +1,443 @@
+.timeline {
+  --heads: 186px;
+  display: grid;
+  grid-template-rows: 33px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  border-top: 1px solid var(--w-line);
+  background: var(--w-page);
+}
+
+/* Tools */
+.app .tl-target,
+.app .tl-add {
+  color: var(--w-ink-soft);
+}
+.app .tl-target {
+  font: 600 12px var(--mono);
+}
+.app .tl-add {
+  font-size: 12px;
+}
+.app .tl-target[aria-pressed="true"],
+.app .tl-add:hover {
+  color: var(--w-ink);
+}
+.tl-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 8px 0 0;
+  background: var(--w-surface);
+}
+.tl-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tl-group + .tl-group {
+  padding-left: 10px;
+  border-left: 1px solid var(--w-line);
+}
+.tl-bar .icon.on {
+  background: color-mix(in srgb, var(--w-accent) 18%, transparent);
+}
+.app .tl-time {
+  width: calc(var(--heads) - 22px);
+  margin: 0 0 0 10px;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--cut);
+  font: 600 17px / 1.3 var(--mono);
+  letter-spacing: 0.01em;
+}
+.tl-time:hover {
+  border-color: var(--w-line);
+}
+.tl-time:focus {
+  background: var(--w-sunken);
+}
+.tl-tabs {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tl-tabs button {
+  flex: none;
+  max-width: 170px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--w-ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-tabs button:hover {
+  color: var(--w-ink);
+}
+.tl-tabs [aria-selected="true"] {
+  border-color: var(--w-accent);
+  color: var(--w-ink);
+}
+.tl-zoom input {
+  width: 110px;
+  margin: 0 2px;
+  accent-color: var(--w-accent);
+}
+
+/* Rows and columns */
+.tl-main {
+  position: relative;
+  display: grid;
+  grid-template: 27px minmax(0, 1fr) 11px / var(--heads) minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.tl-corner {
+  border-right: 1px solid var(--w-line);
+  background: var(--w-surface);
+}
+.tl-ruler {
+  display: block;
+  background: var(--w-surface);
+  touch-action: none;
+}
+.tl-body {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--heads) minmax(0, 1fr);
+  align-items: start;
+  overflow: hidden auto;
+  border-top: 1px solid var(--w-line);
+  scrollbar-width: none;
+}
+.tl-field {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+.app .tl-field:focus-visible {
+  outline-offset: -2px;
+}
+/* A shortcut pressed after a click would otherwise draw the ring around everything. */
+.app .tl-field:focus-visible:not(.ring) {
+  outline: 0;
+}
+.tl-field canvas {
+  display: block;
+  width: 100%;
+}
+.tl-scroll {
+  padding: 2px 0;
+  background: var(--w-surface);
+  touch-action: none;
+}
+.tl-scroll div {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--w-ink-soft) 45%, transparent);
+}
+.tl-scroll:hover div,
+.tl-scroll:active div {
+  background: var(--w-ink-soft);
+}
+
+/* Track headers */
+.tl-heads {
+  position: relative;
+  border-right: 1px solid var(--w-line);
+  background: var(--w-surface);
+}
+.tl-head {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  grid-template: 1fr 1fr / 34px minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0 4px 1px 0;
+  border: 0;
+  border-bottom: 1px solid var(--w-line);
+}
+.tl-head.new {
+  background: color-mix(in srgb, var(--cut) 16%, transparent);
+}
+.tl-target {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--w-line);
+  background: none;
+}
+.tl-target:hover {
+  background: color-mix(in srgb, var(--w-ink) 9%, transparent);
+}
+.tl-target[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--w-accent) 24%, transparent);
+}
+.tl-name {
+  align-self: end;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app input.tl-name {
+  width: calc(100% - 4px);
+  margin: 0 4px 0 2px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--w-sunken);
+}
+.tl-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  align-self: start;
+  padding-left: 4px;
+}
+.tl-buttons .num {
+  margin-right: auto;
+  padding: 1px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tl-buttons input.num {
+  width: 52px;
+}
+.tl-buttons .icon {
+  height: 22px;
+}
+.tl-head.short {
+  grid-template: 1fr / 34px minmax(0, 1fr) auto;
+}
+.tl-head.short .tl-name,
+.tl-head.short .tl-buttons {
+  align-self: center;
+}
+.tl-resize {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 -3px;
+  height: 6px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.tl-resize:hover {
+  background: color-mix(in srgb, var(--w-accent) 60%, transparent);
+}
+.tl-add {
+  position: absolute;
+  left: 34px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+.tl-add .ic {
+  width: 13px;
+  height: 13px;
+}
+.tl-add:hover {
+  background: color-mix(in srgb, var(--w-ink) 9%, transparent);
+}
+
+/* Playhead */
+.tl-over {
+  position: absolute;
+  inset: 0 0 11px var(--heads);
+  overflow: hidden;
+  pointer-events: none;
+}
+.tl-playhead {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+}
+.tl-playhead > i {
+  position: absolute;
+  inset: 15px auto 0 -1px;
+  width: 2px;
+  background: var(--cut);
+}
+.tl-playhead button {
+  position: absolute;
+  top: 1px;
+  left: -11px;
+  width: 22px;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  touch-action: none;
+}
+.tl-playhead svg {
+  display: block;
+  width: 22px;
+  height: 27px;
+  overflow: visible;
+}
+.tl-playhead .half {
+  rotate: 3deg;
+  transition: rotate 0.14s ease-out;
+}
+.tl-playhead .half.other {
+  rotate: -3deg;
+}
+.tl-playhead button:hover .half,
+.app .tl-playhead button:focus-visible .half {
+  rotate: 24deg;
+}
+.tl-playhead button:hover .half.other,
+.app .tl-playhead button:focus-visible .half.other {
+  rotate: -24deg;
+}
+.tl-playhead .blade {
+  fill: var(--cut);
+  stroke: var(--w-surface);
+  stroke-width: 0.5;
+}
+.tl-playhead .arm,
+.tl-playhead .ring {
+  fill: none;
+  stroke: var(--cut);
+  stroke-width: 1.9;
+}
+.tl-playhead .ring {
+  fill: var(--w-surface);
+}
+.tl-playhead .pin,
+.tl-playhead .plate {
+  fill: var(--w-surface);
+}
+.tl-playhead .idle:hover .half {
+  rotate: 8deg;
+}
+.tl-playhead .idle:hover .half.other {
+  rotate: -8deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tl-playhead [data-snip="true"] .half {
+    animation: tl-snip 0.26s ease-out;
+  }
+  .tl-playhead [data-snip="true"] .half.other {
+    animation-name: tl-snip-other;
+  }
+}
+@keyframes tl-snip {
+  from {
+    rotate: 26deg;
+  }
+  35%,
+  55% {
+    rotate: 0deg;
+  }
+}
+@keyframes tl-snip-other {
+  from {
+    rotate: -26deg;
+  }
+  35%,
+  55% {
+    rotate: 0deg;
+  }
+}
+
+/* Popups */
+.timeline .tl-menu {
+  position: fixed;
+  max-height: calc(100vh - 12px);
+  translate: none;
+}
+.tl-tip,
+.drag-tag {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  gap: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--w-ink);
+  color: var(--w-page);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-tip b {
+  font: 600 12px / 1.5 var(--mono);
+}
+.tl-tip span {
+  opacity: 0.8;
+}
+.drag-tag {
+  top: 0;
+  left: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drag-tag.off {
+  opacity: 0.55;
+}
+.tl-prompt {
+  position: fixed;
+  z-index: 60;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--w-line);
+  border-radius: var(--w-radius);
+  background: var(--w-surface);
+  box-shadow: var(--w-shadow);
+}
+.tl-prompt label {
+  display: grid;
+  gap: 5px;
+}
+.tl-prompt input {
+  width: 220px;
+}
+.tl-empty {
+  position: absolute;
+  inset: 27px 0 11px var(--heads);
+  display: grid;
+  place-content: center;
+  gap: 3px;
+  text-align: center;
+  pointer-events: none;
+}
+.tl-empty p {
+  font: 650 19px var(--w-font-display);
+}
+.tl-empty span {
+  color: var(--w-ink-soft);
+}
+:root.dragging,
+:root.dragging * {
+  cursor: grabbing !important;
+}
+:root.panning * {
+  cursor: grabbing !important;
+}

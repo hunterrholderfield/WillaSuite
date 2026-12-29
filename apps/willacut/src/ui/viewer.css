@@ -1,0 +1,331 @@
+.viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--w-page);
+  container-type: inline-size;
+}
+.viewer > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 9px;
+  border-bottom: 1px solid var(--w-line);
+  background: var(--w-surface);
+}
+.viewer header .title {
+  overflow: hidden;
+  flex: 1;
+  padding-inline: 7px;
+  color: var(--w-ink-soft);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.switch {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--w-sunken);
+}
+.switch button {
+  height: 20px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--w-ink-soft);
+  font-size: 12.5px;
+}
+.switch button[aria-pressed="true"] {
+  background: var(--w-surface);
+  color: var(--w-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* "safe" keeps the top left within reach when the picture is larger than the stage. */
+  place-content: safe center;
+}
+.stage.zoomed {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w-line) transparent;
+}
+.picture {
+  position: relative;
+  background: #000;
+}
+.picture > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.stage .speed {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 1px 9px;
+  border-radius: 7px;
+  background: rgb(20 18 24 / 0.8);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  padding: 12px;
+  background: var(--w-page);
+  text-align: center;
+}
+.blank > .ic {
+  width: 34px;
+  height: 34px;
+  color: var(--w-accent);
+  stroke-width: 1;
+}
+.blank h2 {
+  font-size: 21px;
+}
+.blank p {
+  max-width: 36ch;
+  color: var(--w-ink-soft);
+  font-size: 13.5px;
+  text-wrap: balance;
+}
+.blank .big-button {
+  margin-top: 5px;
+}
+.sound-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--c-audio);
+}
+.sound-card canvas {
+  position: absolute;
+  inset: 18% 0;
+  width: 100%;
+  height: 64%;
+  color: color-mix(in srgb, var(--w-ink) 32%, transparent);
+}
+.sound-card b {
+  position: absolute;
+  inset: 9px 12px auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Over the picture. These sit on footage of any color, so they do not follow the theme. */
+.safe,
+.handles {
+  position: absolute;
+  inset: 0;
+}
+.safe {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgb(255 255 255 / 0.65);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+.safe * {
+  vector-effect: non-scaling-stroke;
+}
+.handles {
+  overflow: visible;
+  touch-action: none;
+}
+.handles .hit {
+  fill: transparent;
+}
+.outline {
+  fill: transparent;
+  stroke: #f279b6;
+  stroke-width: 1.5;
+  cursor: move;
+}
+.app .outline:focus-visible {
+  outline: 0;
+  stroke-width: 3;
+}
+.uncropped {
+  fill: none;
+  stroke: #fff;
+  stroke-dasharray: 4 4;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.grip {
+  fill: #fff;
+  stroke: #7a2354;
+  stroke-width: 1.2;
+}
+.grip.turn {
+  cursor: grab;
+}
+.stem {
+  stroke: #f279b6;
+  stroke-width: 1.5;
+}
+.guide {
+  stroke: #63d7ff;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.app .title-edit {
+  position: absolute;
+  z-index: 2;
+  translate: -50% -50%;
+  padding: 2px 12px;
+  border: 0;
+  border-radius: 4px;
+  outline: 2px solid #f279b6;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  field-sizing: content;
+}
+
+/* Position in a file */
+.clip-bar {
+  position: relative;
+  flex: none;
+  height: 26px;
+  margin: 0 10px 5px;
+  border-radius: 5px;
+  background: var(--w-sunken);
+  touch-action: none;
+}
+.clip-bar canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  color: color-mix(in srgb, var(--w-ink-soft) 55%, transparent);
+}
+.clip-bar .marked {
+  position: absolute;
+  inset-block: 0;
+  background: color-mix(in srgb, var(--cut) 30%, transparent);
+}
+.clip-bar .edge {
+  position: absolute;
+  inset-block: 0;
+  width: 9px;
+  cursor: ew-resize;
+}
+.clip-bar .edge::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  background: var(--cut);
+}
+.clip-bar .edge.out {
+  translate: -100% 0;
+}
+.clip-bar .edge.out::after {
+  right: 0;
+}
+.clip-bar .head {
+  position: absolute;
+  inset-block: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--w-ink);
+  pointer-events: none;
+}
+
+.transport {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 9px;
+  border-top: 1px solid var(--w-line);
+  background: var(--w-surface);
+}
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.keys.end {
+  justify-content: flex-end;
+}
+.app .transport .tc.now {
+  width: 96px;
+  margin-right: 6px;
+  font-size: 13.5px;
+}
+.transport .total {
+  width: 84px;
+  color: var(--w-ink-soft);
+  font-size: 12.5px;
+  text-align: right;
+}
+.play {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  margin-inline: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--w-ink) 11%, transparent);
+}
+.play:hover {
+  background: color-mix(in srgb, var(--w-ink) 19%, transparent);
+}
+.play .ic {
+  fill: currentColor;
+}
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.place:hover {
+  background: color-mix(in srgb, var(--w-ink) 12%, transparent);
+}
+@container (max-width: 740px) {
+  .place span {
+    display: none;
+  }
+}
+@container (max-width: 560px) {
+  .transport .total {
+    display: none;
+  }
+  .viewer header .title {
+    visibility: hidden;
+  }
+}
