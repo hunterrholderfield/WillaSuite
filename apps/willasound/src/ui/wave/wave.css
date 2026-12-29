@@ -1,0 +1,255 @@
+.wv {
+  position: relative;
+  display: grid;
+  grid-template: 44px 28px minmax(0, 1fr) / minmax(0, 1fr) 46px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--w-surface);
+}
+.wv[data-spectrum] {
+  grid-template-rows: 44px 28px minmax(0, var(--wave)) 9px minmax(0, var(--spectrum));
+}
+.wv canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wv :focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
+
+.wv-overview {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--w-line);
+  background: var(--s-canvas);
+  touch-action: none;
+}
+.wv-overview canvas {
+  opacity: 0.75;
+}
+.wv-overview-selected {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 1px;
+  background: var(--s-select);
+}
+/* The part that is off screen is dimmed, so the window itself stays clear. */
+.wv-window {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  min-width: 6px;
+  border: 1.5px solid var(--w-accent);
+  border-radius: 5px;
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--w-sunken) 62%, transparent);
+  cursor: grab;
+}
+.wv-window:active {
+  cursor: grabbing;
+}
+.wv-corner {
+  width: 100%;
+  height: 100%;
+  border-bottom: 1px solid var(--w-line);
+  border-radius: 0;
+}
+
+.wv-heights {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--w-line);
+}
+.wv-heights button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.wv-heights button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.wv-heights svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.wv-wave {
+  position: relative;
+  overflow: hidden;
+  background: var(--s-canvas);
+}
+.wv-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.wv-selected {
+  position: absolute;
+  border: solid color-mix(in srgb, var(--w-accent) 70%, transparent);
+  border-width: 0 1px;
+  background: var(--s-select);
+  pointer-events: none;
+}
+.wv-channel {
+  position: absolute;
+  left: 6px;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--w-line);
+  border-radius: 6px;
+  background: var(--w-surface);
+  color: var(--w-ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+}
+.wv-channel[aria-pressed="true"] {
+  color: var(--w-ink);
+}
+.wv-channel[aria-pressed="false"] {
+  opacity: 0.55;
+}
+
+.wv-scale {
+  position: relative;
+  overflow: hidden;
+  border-left: 1px solid var(--w-line);
+  color: var(--w-ink-soft);
+  font-size: 11px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wv-scale span {
+  position: absolute;
+  right: 6px;
+  translate: 0 -50%;
+}
+.wv-scale .wv-unit {
+  top: auto;
+  bottom: 2px;
+  translate: 0;
+}
+
+.wv-divider {
+  position: relative;
+  grid-column: 1 / -1;
+  margin: 0;
+  border: solid var(--w-line);
+  border-width: 1px 0;
+  background: var(--w-surface);
+  cursor: row-resize;
+  touch-action: none;
+}
+.wv-divider::after {
+  position: absolute;
+  inset: 2px auto auto 50%;
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--w-ink-soft);
+  content: "";
+  opacity: 0.6;
+}
+
+/* The picture is dark in both themes, so its box has fixed colors. */
+.wv-spectrum {
+  position: relative;
+  overflow: hidden;
+  background: #151417;
+  touch-action: none;
+}
+.wv-box {
+  position: absolute;
+  border: 1.5px solid #f4ebdc;
+  border-radius: 2px;
+  background: rgb(244 235 220 / 0.12);
+  box-shadow: 0 0 0 1px rgb(21 20 23 / 0.55);
+  pointer-events: none;
+}
+
+.wv-over {
+  position: absolute;
+  inset: 72px 46px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wv-bar {
+  position: absolute;
+  top: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--w-line);
+  border-radius: 13px;
+  background: var(--w-surface);
+  box-shadow: 0 4px 16px rgb(20 16 26 / 0.22);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.wv-band {
+  padding: 0 4px 0 10px;
+  color: var(--w-ink-soft);
+  font-size: 13px;
+}
+.wv-knob {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--w-radius);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.wv-knob:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.wv-knob svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.wv-knob path {
+  stroke: light-dark(var(--w-plum), var(--w-honey));
+  stroke-width: 3;
+}
+.wv-knob span {
+  min-width: 56px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wv-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  background: var(--s-canvas);
+  text-align: center;
+}
+.wv-empty h2 {
+  font-size: 22px;
+}
+.wv-empty p {
+  max-width: 340px;
+  margin-bottom: 8px;
+  color: var(--w-ink-soft);
+}

@@ -1,0 +1,36 @@
+[package]
+name = "willasound"
+description = "WillaSound, the audio editor of WillaSuite."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+cpal = "0.18.2"
+percent-encoding = "2"
+rtrb = "0.4"
+serde.workspace = true
+serde_json.workspace = true
+suite-core.workspace = true
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-single-instance.workspace = true
+
+# To ask for the microphone. cpal and tauri use the same versions of objc2 and block2.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-av-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "block2",
+    "AVCaptureDevice",
+    "AVMediaFormat",
+] }
+
+[dev-dependencies]
+tempfile = "3"

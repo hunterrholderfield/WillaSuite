@@ -36,8 +36,8 @@
     "name": "WillaSound",
     "summary": "Record and mix audio",
     "color": "#7A8F2A",
-    "stage": "planned",
-    "opens": ["willasound"]
+    "stage": "building",
+    "opens": ["willasound", "wav", "mp3", "flac", "aif", "aiff", "ogg", "opus", "m4a"]
   },
   {
     "id": "willapages",

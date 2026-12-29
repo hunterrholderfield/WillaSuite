@@ -1,5 +1,5 @@
 import { type ReactNode, type SVGProps, useId } from "react";
-import { willaCss } from "./motion";
+import { willaCss, willaVariantCss } from "./motion";
 import { fur, type WillaVariant, type WillaVariantName, willaVariants } from "./variants";
 
 export interface WillaProps extends Omit<SVGProps<SVGSVGElement>, "children" | "ref"> {
@@ -44,7 +44,7 @@ export function Willa({
       {...(title ? { role: "img", "aria-label": title } : { "aria-hidden": true })}
       {...rest}
     >
-      {motion && <style>{willaCss}</style>}
+      {motion && <style>{willaCss + (willaVariantCss[variant] ?? "")}</style>}
       <clipPath id={id}>
         <path d={BADGE} />
       </clipPath>
@@ -58,7 +58,7 @@ export function Willa({
         {crop === "head" ? (
           <g transform="translate(-71 -26) scale(1.28)">
             <Body v={v} />
-            <Head />
+            <Head>{worn[variant]}</Head>
           </g>
         ) : (
           <Scene variant={variant} v={v} />
@@ -68,6 +68,11 @@ export function Willa({
   );
 }
 
+/** Things on Willa's head. They move with it and show in both crops. */
+const worn: Partial<Record<WillaVariantName, ReactNode>> = {
+  willasound: <Headphones />,
+};
+
 function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
   const place =
     variant === "willaeffects" ? "translate(30 -10) scale(.88)" : "translate(-2 34) scale(.92)";
@@ -76,6 +81,7 @@ function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
     willashop: { behind: <PaintStroke />, front: <Brush /> },
     willadraw: { behind: <Curve />, front: <Pen /> },
     willaeffects: { behind: <Keyframes />, front: <Clapper /> },
+    willasound: { behind: <LevelBars />, front: <Microphone /> },
   };
   return (
     <>
@@ -83,7 +89,7 @@ function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
       <g transform={place}>
         <Tail />
         <Body v={v} />
-        <Head />
+        <Head>{worn[variant]}</Head>
       </g>
       {prop[variant].front}
     </>
@@ -170,7 +176,7 @@ function Eye({ x }: { x: number }) {
   );
 }
 
-function Head() {
+function Head({ children }: { children?: ReactNode }) {
   return (
     <g className="willa-head">
       <g transform="rotate(-4 256 330)">
@@ -234,6 +240,7 @@ function Head() {
             <Ear />
           </g>
         </g>
+        {children}
       </g>
     </g>
   );
@@ -446,6 +453,86 @@ function Paw({ x }: { x: number }) {
         strokeWidth="6"
         strokeLinecap="round"
       />
+    </g>
+  );
+}
+
+function Headphones() {
+  return (
+    <g>
+      <path
+        d="M120 146C120 40 392 40 392 146"
+        fill="none"
+        stroke="#23343A"
+        strokeWidth="20"
+        strokeLinecap="round"
+      />
+      <path
+        d="M196 77C234 64 278 64 316 77"
+        fill="none"
+        stroke="#7FD6C6"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <EarCup />
+      <g transform="matrix(-1 0 0 1 512 0)">
+        <EarCup />
+      </g>
+    </g>
+  );
+}
+
+function EarCup() {
+  return (
+    <g transform="rotate(5 120 172)">
+      <rect x="126" y="130" width="28" height="84" rx="13" fill="#4C626A" />
+      <rect x="82" y="122" width="56" height="100" rx="26" fill="#23343A" />
+      <rect x="94" y="142" width="22" height="60" rx="11" fill="#FFD25E" />
+    </g>
+  );
+}
+
+/** A sound wave bent around Willa, one level bar every 9 degrees. */
+function LevelBars() {
+  const lengths = [28, 42, 30, 50, 36, 58, 42, 58, 36, 50, 30, 42, 28];
+  // teal at the ends, then yellow, pink in the middle
+  const fill = (fromTop: number) => (fromTop > 3 ? "#7FD6C6" : fromTop > 1 ? "#FFD25E" : "#F05D8E");
+  return (
+    <g>
+      {lengths.map((length, i) => (
+        <g key={(i - 6) * 9} transform={`rotate(${(i - 6) * 9} 256 262)`}>
+          <rect
+            className="willa-level"
+            style={{ animationDelay: `${i * 0.1}s` }}
+            x="246"
+            y={42 - length / 2}
+            width="20"
+            height={length}
+            rx="10"
+            fill={fill(Math.abs(i - 6))}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Microphone() {
+  return (
+    <g className="willa-tool">
+      <Arm />
+      <g transform="rotate(8 414 398)">
+        <path d="M400 292H430L425 470C425 482 405 482 405 470Z" fill="#23343A" />
+        <rect x="385" y="208" width="60" height="80" rx="30" fill="#EDF1F5" />
+        <path
+          d="M394 227H436M387 244H443M402 213V264M415 210V264M428 213V264"
+          stroke="#A9B2C0"
+          strokeWidth="4"
+        />
+        <path d="M385 260H445C445 282 433 298 415 298C397 298 385 282 385 260Z" fill="#23343A" />
+        <rect x="381" y="254" width="68" height="14" rx="7" fill="#FFD25E" />
+      </g>
+      <Grip />
     </g>
   );
 }
