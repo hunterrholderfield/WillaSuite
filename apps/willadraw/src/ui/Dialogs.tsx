@@ -115,6 +115,7 @@ const ExportDialog = () => {
         options={[
           { value: "svg", label: "SVG" },
           { value: "png", label: "PNG" },
+          { value: "pdf", label: "PDF" },
         ]}
       />
       {o.format === "png" && (
@@ -138,9 +139,11 @@ const ExportDialog = () => {
       <p className="note">
         {o.format === "svg"
           ? "SVG stays sharp at any size and can be edited again. Text keeps its font only where that font is installed."
-          : o.what === "selection"
-            ? "PNG keeps empty areas transparent."
-            : `The PNG will be ${Math.round(b.w * o.scale)} × ${Math.round(b.h * o.scale)} pixels.`}
+          : o.format === "pdf"
+            ? `PDF is for printing and sharing. Shapes stay sharp and text can be searched.${o.what === "boards" ? " Each board becomes a page." : ""}`
+            : o.what === "selection"
+              ? "PNG keeps empty areas transparent."
+              : `The PNG will be ${Math.round(b.w * o.scale)} × ${Math.round(b.h * o.scale)} pixels.`}
       </p>
     </Dialog>
   );
