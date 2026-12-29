@@ -436,8 +436,10 @@
 }
 :root.dragging,
 :root.dragging * {
+  /* biome-ignore lint/complexity/noImportantStyles: Every element under the pointer has its own cursor. */
   cursor: grabbing !important;
 }
 :root.panning * {
+  /* biome-ignore lint/complexity/noImportantStyles: Every element under the pointer has its own cursor. */
   cursor: grabbing !important;
 }

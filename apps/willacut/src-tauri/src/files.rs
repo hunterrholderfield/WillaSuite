@@ -21,8 +21,8 @@ use tauri_plugin_fs::FsExt;
 /// The interface may read files of these types anywhere, because a project names its media by
 /// path. Any other file has to be picked, dropped or opened by the person first.
 const MEDIA: &[&str] = &[
-    "mp4", "m4v", "mov", "webm", "mkv", "ts", "mts", "m2ts", "3gp", "3g2", "mp3", "wav", "ogg", "oga",
-    "opus", "m4a", "flac", "aac", "png", "jpg", "jpeg", "webp", "gif", "avif", "bmp",
+    "mp4", "m4v", "mov", "webm", "mkv", "ts", "mts", "m2ts", "3gp", "3g2", "mp3", "wav", "ogg",
+    "oga", "opus", "m4a", "flac", "aac", "png", "jpg", "jpeg", "webp", "gif", "avif", "bmp",
 ];
 const MAX_READ: u64 = 64 << 20;
 
