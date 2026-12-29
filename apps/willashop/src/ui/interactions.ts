@@ -26,8 +26,8 @@ import {
 } from "../engine/geometry";
 import * as sel from "../engine/selection";
 import { Stroke, type StrokeEffect } from "../engine/stroke";
+import { ancestors, isShown, lockedBy, solo } from "../engine/tree";
 import {
-  type ContentLayer,
   type DocState,
   type Layer,
   layerBase,
@@ -38,9 +38,13 @@ import {
   addLayer,
   addTextLayer,
   applyCrop,
+  blocked,
   deselect,
   docRect,
   editTarget,
+  type Frame,
+  frameOf,
+  insertAbove,
   isContent,
   paintImage,
   replaceLayer,
@@ -107,26 +111,30 @@ export const viewMatrix = (s: Session): Matrix => [
 
 // ---------- Transform box ----------
 
-export interface Box {
-  layer: ContentLayer;
-  local: Rect;
+export interface Box extends Frame {
+  id: string;
   quad: Point[];
   knob: Point;
 }
+/**
+ * The frame of the layer being dragged. It turns with the drag, where a group's own frame would
+ * stay upright, and it saves measuring every layer again on each move.
+ */
+let held: Frame | null = null;
 /** The active layer's frame, with corners and the rotation knob in screen space. */
 export function transformBox(s: Session): Box | null {
   const d = s.live ?? s.state,
     layer = activeLayer(d);
-  if (!isContent(layer) || !layer.visible || layer.locked) return null;
-  const local = contentBounds(layer);
-  if (!local) return null;
-  const quad = corners(local).map((p) => apply(multiply(viewMatrix(s), layer.matrix), p));
+  if (!layer || !isShown(d.layers, layer) || lockedBy(d.layers, layer)) return null;
+  const frame = (s.live && held) || frameOf(d, layer);
+  if (!frame) return null;
+  const quad = corners(frame.local).map((p) => apply(multiply(viewMatrix(s), frame.matrix), p));
   const top = { x: (quad[0].x + quad[1].x) / 2, y: (quad[0].y + quad[1].y) / 2 },
     base = { x: (quad[2].x + quad[3].x) / 2, y: (quad[2].y + quad[3].y) / 2 };
   const len = Math.hypot(top.x - base.x, top.y - base.y) || 1;
   return {
-    layer,
-    local,
+    id: layer.id,
+    ...frame,
     quad,
     knob: { x: top.x + ((top.x - base.x) / len) * 26, y: top.y + ((top.y - base.y) / len) * 26 },
   };
@@ -157,7 +165,7 @@ export function hitGrip(quad: Point[], knob: Point | null, p: Point): Grip | nul
 }
 
 const insideQuad = (box: Box, s: Session, p: Point) => {
-  const l = apply(invert(multiply(viewMatrix(s), box.layer.matrix)), p);
+  const l = apply(invert(multiply(viewMatrix(s), box.matrix)), p);
   return (
     l.x >= box.local.x &&
     l.y >= box.local.y &&
@@ -167,13 +175,14 @@ const insideQuad = (box: Box, s: Session, p: Point) => {
 };
 
 function transformDrag(s: Session, box: Box, grip: Grip, start: Point): Drag {
-  const M = box.layer.matrix,
+  const M = box.matrix,
     r = box.local,
     inv = invert(M);
   const center = apply(M, { x: r.x + r.w / 2, y: r.y + r.h / 2 });
   let next: DocState | null = null;
   const show = (m: Matrix) => {
-    next = { ...s.state, layers: transformLayers(s.state, m, box.layer.id) };
+    next = { ...s.state, layers: transformLayers(s.state, m, box.id) };
+    held = { local: r, matrix: multiply(m, M) };
     setLive(next);
   };
   return {
@@ -207,10 +216,14 @@ function transformDrag(s: Session, box: Box, grip: Grip, start: Point): Drag {
       show(multiply(multiply(M, around(scale(safe(sx), safe(sy)), from)), inv));
     },
     up() {
+      held = null;
       if (next)
         commit(grip.type === "rotate" ? "Rotate layer" : "Scale layer", { layers: next.layers });
     },
-    cancel: () => setLive(null),
+    cancel() {
+      held = null;
+      setLive(null);
+    },
   };
 }
 
@@ -220,7 +233,7 @@ function layerAt(d: DocState, p: Point): Layer | null {
     ctx = ctxOf(c, true);
   for (let i = d.layers.length - 1; i >= 0; i--) {
     const l = d.layers[i];
-    if (!l.visible || l.locked || !isContent(l)) continue;
+    if (!isContent(l) || !isShown(d.layers, l) || lockedBy(d.layers, l)) continue;
     renderInto(
       ctx,
       [{ ...l, clipped: false, blend: "normal", opacity: 1 }],
@@ -232,6 +245,12 @@ function layerAt(d: DocState, p: Point): Layer | null {
   return null;
 }
 
+/** Picks what is visible at p, even inside the group that is active. */
+export function pickLayerAt(s: Session, p: Point) {
+  const hit = layerAt(s.state, p);
+  if (hit && hit.id !== s.state.activeId) setActiveLayer(hit.id);
+}
+
 function moveDrag(s: Session, start: Point): Drag | null {
   if (s.state.selection) return movePixels(s, start);
   const box = transformBox(s),
@@ -241,27 +260,30 @@ function moveDrag(s: Session, start: Point): Drag | null {
   let layer = activeLayer(s.state);
   if (get().options.autoSelect) {
     const hit = layerAt(s.state, start);
-    if (hit && hit.id !== layer?.id) {
+    // A picked group moves as a whole, wherever it is grabbed.
+    const inGroup = hit && ancestors(s.state.layers, hit).some((g) => g.id === layer?.id);
+    if (hit && hit.id !== layer?.id && !inGroup) {
       setActiveLayer(hit.id);
       s = session()!;
       layer = hit;
     } else if (!hit && !(box && insideQuad(box, s, screen))) return null;
   }
-  if (!isContent(layer)) {
-    toast(
-      layer
-        ? "Adjustment layers cover the whole image, so they cannot be moved."
-        : "Pick a layer to move.",
-    );
+  if (!layer) {
+    toast("Pick a layer to move.");
     return null;
   }
-  if (layer.locked) {
-    toast(`“${layer.name}” is locked.`);
+  if (layer.kind === "adjustment") {
+    toast("Adjustment layers cover the whole image, so they cannot be moved.");
     return null;
   }
+  if (blocked(s.state, layer)) return null;
   const id = layer.id,
-    local = contentBounds(layer),
-    b = local && transformRect(layer.matrix, local);
+    frame = frameOf(s.state, layer),
+    b = frame && transformRect(frame.matrix, frame.local);
+  if (layer.kind === "group" && !frame) {
+    toast("There is nothing to move in this group.");
+    return null;
+  }
   let next: DocState | null = null;
   return {
     move(p, e) {
@@ -296,13 +318,16 @@ function moveDrag(s: Session, start: Point): Drag | null {
         [dy, hints.current.snapY] = snap(b.y, b.h, s.state.height, dy);
       }
       next = { ...s.state, layers: transformLayers(s.state, translate(dx, dy), id) };
+      held = frame && { ...frame, matrix: multiply(translate(dx, dy), frame.matrix) };
       setLive(next);
     },
     up() {
+      held = null;
       hints.current = {};
       if (next) commit("Move", { layers: next.layers });
     },
     cancel() {
+      held = null;
       hints.current = {};
       setLive(null);
     },
@@ -412,20 +437,7 @@ function brushDrag(tool: BrushTool, s: Session, p: Point, e: PointerEvent): Drag
     const source = flatten(
       options.sampleAll
         ? s.state
-        : {
-            ...s.state,
-            layers: [
-              {
-                ...t.layer,
-                visible: true,
-                opacity: 1,
-                blend: "normal",
-                clipped: false,
-                mask: null,
-                style: {},
-              },
-            ],
-          },
+        : { ...s.state, layers: solo(s.state.layers, t.layer, { mask: null, style: {} }) },
     );
     effect = { type: "clone", source, dx: clone.offset.x, dy: clone.offset.y };
   }
@@ -599,14 +611,9 @@ function similar(s: Session, p: Point): Uint8Array {
   const { options: o } = get(),
     layer = activeLayer(s.state);
   const from =
-    o.sampleAll || !isContent(layer)
+    o.sampleAll || !layer || layer.kind === "adjustment"
       ? s.state
-      : {
-          ...s.state,
-          layers: [
-            { ...layer, visible: true, opacity: 1, clipped: false, blend: "normal" as const },
-          ],
-        };
+      : { ...s.state, layers: solo(s.state.layers, layer) };
   return floodMask(getPixels(flatten(from)), p.x, p.y, o.tolerance, o.contiguous);
 }
 const inDoc = (d: DocState, p: Point) => p.x >= 0 && p.y >= 0 && p.x < d.width && p.y < d.height;
@@ -685,6 +692,7 @@ function gradientDrag(s: Session, a: Point): Drag | null {
       }
       const over = {
         ...rasterFrom(gradientCanvas(s.state, a, b), ""),
+        parent: t.layer.parent,
         opacity: t.layer.opacity,
         blend: t.layer.blend,
         clipped: t.layer.clipped,
@@ -750,7 +758,7 @@ function shapeDrag(s: Session, a: Point): Drag {
           sides: o.shapeSides,
         },
       };
-      setLive({ ...s.state, layers: [...s.state.layers, layer] });
+      setLive({ ...s.state, ...insertAbove(s.state, layer) });
     },
     up() {
       if (layer) addLayer(`Draw ${name.toLowerCase()}`, layer);
@@ -761,7 +769,8 @@ function shapeDrag(s: Session, a: Point): Drag {
 
 function textClick(s: Session, p: Point) {
   const hit = [...s.state.layers].reverse().find((l): l is TextLayer => {
-    if (l.kind !== "text" || !l.visible || l.locked) return false;
+    if (l.kind !== "text" || !isShown(s.state.layers, l) || lockedBy(s.state.layers, l))
+      return false;
     const b = contentBounds(l),
       q = apply(invert(l.matrix), p);
     return (

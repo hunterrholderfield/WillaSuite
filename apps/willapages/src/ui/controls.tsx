@@ -439,9 +439,16 @@ export const Popover = ({
 
 /* ---------- color ---------- */
 
+/** The color as the page shows it now. */
+export const useCss = (doc: Doc, paint: Paint | null) => {
+  const proof = useStore((s) => s.proof);
+  // Paints again when the profile has loaded.
+  useStore((s) => s.colorRev);
+  return paint ? cssPaint(doc, paint, proof) : undefined;
+};
 export const Chip = ({ doc, paint }: { doc: Doc; paint: Paint | null }) => (
   <span className={paint ? "chip" : "chip chip-none"}>
-    <span style={paint ? { background: cssPaint(doc, paint) } : undefined} />
+    <span style={{ background: useCss(doc, paint) }} />
   </span>
 );
 export const SwatchGrid = ({

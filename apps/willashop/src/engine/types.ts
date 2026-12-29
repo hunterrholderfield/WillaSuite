@@ -47,6 +47,8 @@ export interface LayerStyle {
 interface LayerBase {
   id: string;
   name: string;
+  /** The group this layer is in. See tree.ts for how the list is ordered. */
+  parent: string | null;
   visible: boolean;
   /** 0 to 1. */
   opacity: number;
@@ -105,8 +107,15 @@ export interface AdjustmentLayer extends LayerBase {
   params: Params;
 }
 
-export type Layer = RasterLayer | TextLayer | ShapeLayer | AdjustmentLayer;
-export type ContentLayer = Exclude<Layer, AdjustmentLayer>;
+export interface GroupLayer extends LayerBase {
+  kind: "group";
+  /** Lets the layers inside blend with what is below the group. `blend` is ignored while this is on. */
+  through: boolean;
+}
+
+export type Layer = RasterLayer | TextLayer | ShapeLayer | AdjustmentLayer | GroupLayer;
+/** Layers that draw something of their own. */
+export type ContentLayer = Exclude<Layer, AdjustmentLayer | GroupLayer>;
 
 /** Selected area. Alpha is coverage. The canvas is document sized and never edited in place. */
 export interface Selection {
@@ -130,6 +139,7 @@ export function layerBase(name: string): LayerBase {
   return {
     id: newId(),
     name,
+    parent: null,
     visible: true,
     opacity: 1,
     blend: "normal",

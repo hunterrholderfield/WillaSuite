@@ -1,3 +1,4 @@
+import { screenRgb } from "../color/manage";
 import type {
   CharProps,
   CharStyle,
@@ -97,7 +98,7 @@ export const leadingOf = (c: CharProps) => (c.leading === "auto" ? c.size * 1.2 
 
 /* ---------- color ---------- */
 
-/** Plain conversion for the screen, without a color profile. */
+/** Plain conversion, without a color profile. `color/manage.ts` has what is shown and printed. */
 export const toRgb = (c: Color): [number, number, number] => {
   if (c.space === "rgb") return [c.r, c.g, c.b];
   const f = (v: number) => Math.round(255 * (1 - v / 100) * (1 - c.k / 100));
@@ -115,10 +116,8 @@ export const toCmyk = (c: Color): [number, number, number, number] => {
   ) as [number, number, number, number];
 };
 export const swatchOf = (doc: Doc, id: Id) => doc.swatches.find((s) => s.id === id);
-/** CSS color of a swatch at a tint. A swatch that is gone shows as black. */
-export const cssPaint = (doc: Doc, paint: Paint): string => {
-  const s = swatchOf(doc, paint.swatch);
-  const [r, g, b] = s ? toRgb(s.color) : [0, 0, 0];
-  const mix = (v: number) => Math.round(255 - (255 - v) * (paint.tint / 100));
-  return `rgb(${mix(r)} ${mix(g)} ${mix(b)})`;
+/** CSS color of a swatch at a tint, as it is shown on screen. A swatch that is gone shows as black. */
+export const cssPaint = (doc: Doc, paint: Paint, proof = false): string => {
+  const color = swatchOf(doc, paint.swatch)?.color ?? { space: "cmyk", c: 0, m: 0, y: 0, k: 100 };
+  return `rgb(${screenRgb(doc, color, paint.tint, { proof }).join(" ")})`;
 };

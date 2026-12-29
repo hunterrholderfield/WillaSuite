@@ -18,14 +18,14 @@ export const zine = (): Doc => {
     },
     12,
     palette({
-      ink: ["Ink", "#2d2a2e"],
-      blush: ["Blush", "#f7d9cf"],
-      sun: ["Sun", "#f4c95d"],
-      apricot: ["Apricot", "#f0c49c"],
-      rust: ["Rust", "#7a2e2a"],
-      frost: ["Frost", "#dfe8ec"],
-      teal: ["Teal", "#2f5d62"],
-      paperish: ["Warm white", "#fdf9f1"],
+      ink: ["Ink", "#2d2a2e", [0, 0, 0, 100]],
+      blush: ["Blush", "#f7d9cf", [0, 19, 16, 0]],
+      sun: ["Sun", "#f4c95d", [6, 22, 72, 0]],
+      apricot: ["Apricot", "#f0c49c", [5, 27, 41, 0]],
+      rust: ["Rust", "#7a2e2a", [0, 81, 59, 61]],
+      frost: ["Frost", "#dfe8ec", [16, 5, 7, 0]],
+      teal: ["Teal", "#2f5d62", [56, 0, 20, 68]],
+      paperish: ["Warm white", "#fdf9f1", [0, 0, 5, 0]],
     }),
     [
       style(

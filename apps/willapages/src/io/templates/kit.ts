@@ -2,6 +2,7 @@
 import {
   baseItems,
   DEFAULT_STYLES,
+  DEFAULT_SWATCHES,
   fillFrame,
   LAYER_COLORS,
   newDoc,
@@ -13,7 +14,7 @@ import {
   newText,
   sideOf,
 } from "../../model/doc";
-import { toCmyk } from "../../model/style";
+import { toRgb } from "../../model/style";
 import type {
   Asset,
   CharProps,
@@ -46,29 +47,37 @@ const rgb = (hex: string): Color => ({
   g: Number.parseInt(hex.slice(3, 5), 16),
   b: Number.parseInt(hex.slice(5, 7), 16),
 });
-/** Swatches from the colors of the illustrations, as printing inks unless `screen` is set. */
+type Inks = [c: number, m: number, y: number, k: number];
+export interface Palette {
+  swatches: Swatch[];
+  /**
+   * The colors the drawings were made in, and what a drawing has to use to mean the swatch: the
+   * plain RGB of its inks. That way both print, and show, exactly the same.
+   */
+  drawn: Map<string, string>;
+}
+/**
+ * Swatches from the colors of the illustrations. `inks` were worked out to look like that on
+ * coated paper in Europe, with as few inks as will do. Without them a color is for screens.
+ */
 export const palette = (
-  colors: Record<string, [name: string, hex: string]>,
-  screen = false,
-): Swatch[] => {
-  const cmyk = (color: Color): Color => {
-    const [c, m, y, k] = toCmyk(color);
-    return { space: "cmyk", c, m, y, k };
-  };
-  const make = (id: Id, name: string, hex: string): Swatch => ({
-    id,
-    name,
-    color: screen ? rgb(hex) : cmyk(rgb(hex)),
-    spot: false,
+  colors: Record<string, [name: string, hex: string, inks?: Inks]>,
+): Palette => {
+  const drawn = new Map<string, string>();
+  const swatches = Object.entries(colors).map(([id, [name, hex, inks]]): Swatch => {
+    if (!inks) return { id, name, color: rgb(hex), spot: false };
+    const [c, m, y, k] = inks;
+    const color: Color = { space: "cmyk", c, m, y, k };
+    drawn.set(hex, hexOf(color));
+    return { id, name, color, spot: false };
   });
-  return [
-    ...Object.entries({
-      [PAPER]: ["Paper", "#ffffff"],
-      [BLACK]: ["Black", "#000000"],
-      ...colors,
-    }).map(([id, [name, hex]]) => make(id, name, hex)),
-  ];
+  const always = DEFAULT_SWATCHES.filter((s) => s.id === PAPER || s.id === BLACK);
+  return { swatches: [...always, ...swatches], drawn };
 };
+const hexOf = (c: Color) =>
+  `#${toRgb(c)
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
 
 export const style = (
   id: Id,
@@ -128,7 +137,14 @@ export interface Extra {
 
 export class Maker {
   doc: Doc;
-  constructor(setup: Partial<Setup>, pages: number, swatches: Swatch[], styles: ParaStyle[]) {
+  private readonly drawn: Palette["drawn"];
+  constructor(
+    setup: Partial<Setup>,
+    pages: number,
+    { swatches, drawn }: Palette,
+    styles: ParaStyle[],
+  ) {
+    this.drawn = drawn;
     const doc = newDoc(setup, pages);
     const back = { ...doc.layers[0], name: "Background" };
     const top = { ...back, id: newId("l"), name: "Content", color: LAYER_COLORS[1] };
@@ -146,9 +162,11 @@ export class Maker {
   }
   /** A page by its number from 1, or a side of the first base page. */
   on(where: number | "left" | "right"): Board {
-    return typeof where === "number"
-      ? new Board(this.doc, this.doc.pages[where - 1].id, this.doc.pages[where - 1].items)
-      : new Board(this.doc, `${this.doc.bases[0].id}/${where}`, this.doc.bases[0][where]);
+    const [id, items] =
+      typeof where === "number"
+        ? [this.doc.pages[where - 1].id, this.doc.pages[where - 1].items]
+        : [`${this.doc.bases[0].id}/${where}`, this.doc.bases[0][where]];
+    return new Board(this.doc, id, items, this.drawn);
   }
   /** Lets the text of the first frame flow on through the others. */
   thread(first: TextItem, ...rest: TextItem[]) {
@@ -179,6 +197,7 @@ export class Board {
     private readonly doc: Doc,
     private readonly surface: Id,
     private readonly items: Item[],
+    private readonly drawn: Palette["drawn"],
   ) {}
   private put<T extends Item>(item: T, { back, ...extra }: Extra): T {
     Object.assign(item, { layer: this.doc.layers[back ? 0 : 1].id }, extra);
@@ -226,7 +245,11 @@ export class Board {
   }
   image(b: Box, asset: Asset, extra: Extra & { shape?: "rect" | "ellipse"; fit?: boolean } = {}) {
     const { fit, ...rest } = extra;
-    this.doc.assets[asset.id] = asset;
+    const data = asset.data.replace(/%23([0-9a-f]{6})/g, (all, hex) => {
+      const to = this.drawn.get(`#${hex}`);
+      return to ? `%23${to.slice(1)}` : all;
+    });
+    this.doc.assets[asset.id] = { ...asset, data };
     const item = newImage("", box(b), asset);
     if (fit) item.content = fillFrame(item, asset, true);
     return this.put(item, rest as Extra);

@@ -253,8 +253,28 @@ kbd {
   align-items: center;
   gap: 5px;
   height: 46px;
-  padding: 0 6px 0 2px;
+  /* Deep nesting stops indenting, so names keep some room. */
+  padding: 0 6px 0 calc(2px + min(var(--depth, 0), 5) * 14px);
   border-radius: 9px;
+}
+.layer.is-picked {
+  background: color-mix(in srgb, var(--w-accent) 11%, transparent);
+}
+.layer.drop-into {
+  box-shadow: inset 0 0 0 2px var(--w-accent);
+}
+.layer .layer-fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 32px;
+  margin: 0 -3px;
+  color: var(--w-ink-soft);
+}
+.layer-fold svg {
+  width: 14px;
+  height: 14px;
 }
 .layer:hover {
   background: var(--hover);
@@ -272,7 +292,7 @@ kbd {
 .layer.is-clipped::before {
   content: "";
   position: absolute;
-  left: -11px;
+  left: calc(-11px + min(var(--depth, 0), 5) * 14px);
   bottom: -4px;
   width: 8px;
   height: 22px;

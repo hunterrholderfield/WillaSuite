@@ -73,6 +73,8 @@ export const Canvas = () => {
         s.view !== p.view ||
         s.viewport !== p.viewport ||
         s.fontsRev !== p.fontsRev ||
+        s.colorRev !== p.colorRev ||
+        s.proof !== p.proof ||
         s.guides !== p.guides ||
         s.base !== p.base ||
         s.cropping !== p.cropping

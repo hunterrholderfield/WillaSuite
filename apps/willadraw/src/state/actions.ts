@@ -1,5 +1,6 @@
 import { deserialize, FILE_EXT, isSafeImage, serialize } from "../io/document";
 import { askDiscard, asText, openFile, readPath, saveFile, stem, toDataUrl } from "../io/files";
+import type { PdfPage } from "../io/pdf";
 import { boardSvg, svgToPng, toSvg } from "../io/svgExport";
 import { importSvg } from "../io/svgImport";
 import { type BoolOp, combine } from "../model/boolean";
@@ -793,13 +794,48 @@ export const dropFiles = (files: File[], at: Pt) =>
 
 export interface ExportOptions {
   what: "board" | "boards" | "selection";
-  format: "svg" | "png";
+  format: "svg" | "png" | "pdf";
   scale: number;
   background: boolean;
 }
+const fileSafe = (name: string) => name.replace(/[\\/:*?"<>|]/g, "-");
+
+/** All boards go into one file, a page for each. */
+const exportAsPdf = async (o: ExportOptions) => {
+  const { doc, file } = get();
+  let pages: PdfPage[];
+  let name = file.name;
+  if (o.what === "selection") {
+    const box = union(selected().map(visualBounds));
+    if (!box) return toast("Select something to export first.", true);
+    pages = [{ name: "Selection", box, background: null, only: new Set(get().sel) }];
+    name += "-selection";
+  } else {
+    const board = activeBoard();
+    pages = (o.what === "board" ? [board] : doc.artboards).map((a) => ({
+      name: a.name,
+      box: a,
+      background: o.background ? a.color : null,
+    }));
+    if (o.what === "board" && doc.artboards.length > 1) name += `-${board.name}`;
+  }
+  // Only loaded here, because it is as large as the rest of the app.
+  const { exportPdf } = await import("../io/pdf");
+  const { bytes, pictured } = await exportPdf(doc, pages, name);
+  if (!(await saveFile(`${fileSafe(name)}.pdf`, bytes, { name: "PDF", extensions: ["pdf"] })))
+    return;
+  set({ dialog: null });
+  toast(
+    pictured.length
+      ? `Exported. Some text went in as a picture, because its font file can't show it just as it looks here: ${pictured.join(", ")}.`
+      : "Exported",
+  );
+};
+
 export const exportArt = (o: ExportOptions) =>
   guard(async () => {
     const { doc, file } = get();
+    if (o.format === "pdf") return exportAsPdf(o);
     const jobs: { name: string; box: Box; svg: (k: number) => string }[] = [];
     if (o.what === "selection") {
       const ns = selected(),
@@ -819,7 +855,7 @@ export const exportArt = (o: ExportOptions) =>
         });
     let done = 0;
     for (const j of jobs) {
-      const name = `${j.name.replace(/[\\/:*?"<>|]/g, "-")}.${o.format}`;
+      const name = `${fileSafe(j.name)}.${o.format}`;
       const filter = { name: o.format.toUpperCase(), extensions: [o.format] };
       const data =
         o.format === "svg"

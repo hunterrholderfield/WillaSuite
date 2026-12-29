@@ -2,6 +2,8 @@ import { storiesOf } from "../model/doc";
 import { overlaps } from "../model/geometry";
 import { cssPaint } from "../model/style";
 import type { Doc, Id, ImageItem, Item, Paint, Rect, Stroke } from "../model/types";
+import { PAPER } from "../model/types";
+import type { State } from "../state/store";
 import { layoutStory } from "../text/layout";
 import type { Face, FrameLayout } from "../text/types";
 import { imageState, imagesRev, picture } from "./images";
@@ -33,10 +35,15 @@ export interface PaintOptions {
   editing?: Id | null;
   /** Only this part of the page, in points. */
   area?: Rect;
-  /** Leave out the white paper. */
+  /** Leave out the paper. */
   transparent?: boolean;
+  /** Everything as it will look in print, on the tint of the real paper. */
+  proof?: boolean;
 }
 type Ctx = CanvasRenderingContext2D;
+
+export const paperColor = (doc: Doc, proof: boolean) =>
+  cssPaint(doc, { swatch: PAPER, tint: 100 }, proof);
 
 const outlines = new WeakMap<Item, Path2D>();
 export const pathOf = (item: Item): Path2D => {
@@ -65,9 +72,16 @@ const glyphPath = (face: Face, id: number): Path2D | null => {
   return p;
 };
 
-const paintFrame = (ctx: Ctx, doc: Doc, frame: FrameLayout, top: number, bottom: number) => {
+const paintFrame = (
+  ctx: Ctx,
+  doc: Doc,
+  frame: FrameLayout,
+  top: number,
+  bottom: number,
+  proof?: boolean,
+) => {
   for (const r of frame.rules) {
-    ctx.fillStyle = cssPaint(doc, r.paint);
+    ctx.fillStyle = cssPaint(doc, r.paint, proof);
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
   const m = ctx.getTransform();
@@ -76,7 +90,7 @@ const paintFrame = (ctx: Ctx, doc: Doc, frame: FrameLayout, top: number, bottom:
     const h = line.bottom - line.top;
     if (line.bottom + h < top || line.top - h > bottom) continue;
     for (const run of line.runs) {
-      ctx.fillStyle = cssPaint(doc, run.paint);
+      ctx.fillStyle = cssPaint(doc, run.paint, proof);
       const k = run.size / run.face.unitsPerEm;
       for (const g of run.glyphs) {
         const p = glyphPath(run.face, g.id);
@@ -96,7 +110,7 @@ const paintFrame = (ctx: Ctx, doc: Doc, frame: FrameLayout, top: number, bottom:
   }
   ctx.setTransform(m);
 };
-const paintText = (ctx: Ctx, doc: Doc, d: Drawn, area?: Rect) => {
+const paintText = (ctx: Ctx, doc: Doc, d: Drawn, { area, proof }: PaintOptions) => {
   const { item } = d;
   const seen = area && !item.rot;
   const top = seen ? area.y - d.y - item.y : Number.NEGATIVE_INFINITY,
@@ -104,20 +118,20 @@ const paintText = (ctx: Ctx, doc: Doc, d: Drawn, area?: Rect) => {
   for (const story of storiesOf(item))
     for (const f of layoutStory(doc, story, d.base ? d.surface : undefined).frames)
       if (f.key === item.id || f.key.startsWith(`${item.id}/`))
-        paintFrame(ctx, doc, f, top, bottom);
+        paintFrame(ctx, doc, f, top, bottom, proof);
 };
 
-const setStroke = (ctx: Ctx, doc: Doc, s: Stroke) => {
+const setStroke = (ctx: Ctx, doc: Doc, s: Stroke, proof?: boolean) => {
   const { dash, round } = dashOf(s);
-  ctx.strokeStyle = cssPaint(doc, s.paint);
+  ctx.strokeStyle = cssPaint(doc, s.paint, proof);
   ctx.lineWidth = s.width;
   ctx.lineCap = round ? "round" : "butt";
   ctx.lineJoin = "miter";
   ctx.setLineDash(dash);
 };
-const fill = (ctx: Ctx, doc: Doc, path: Path2D, paint: Paint | null) => {
+const fill = (ctx: Ctx, doc: Doc, path: Path2D, paint: Paint | null, proof?: boolean) => {
   if (!paint) return;
-  ctx.fillStyle = cssPaint(doc, paint);
+  ctx.fillStyle = cssPaint(doc, paint, proof);
   ctx.fill(path);
 };
 
@@ -150,20 +164,20 @@ const paintBody = (ctx: Ctx, doc: Doc, d: Drawn, o: PaintOptions) => {
   if (item.type === "line") {
     if (!item.stroke) return;
     const { from, to, ends } = lineParts(item);
-    setStroke(ctx, doc, item.stroke);
+    setStroke(ctx, doc, item.stroke, o.proof);
     ctx.beginPath();
     ctx.moveTo(from, 0);
     ctx.lineTo(to, 0);
     ctx.stroke();
     ctx.setLineDash([]);
-    for (const e of ends) fill(ctx, doc, segPath(e), item.stroke.paint);
+    for (const e of ends) fill(ctx, doc, segPath(e), item.stroke.paint, o.proof);
     return;
   }
-  fill(ctx, doc, path, item.fill);
+  fill(ctx, doc, path, item.fill, o.proof);
   if (item.type === "image") {
     const asset = item.asset ? doc.assets[item.asset] : null;
     const { x, y, scale } = item.content;
-    const img = asset && picture(asset, asset.w * scale * o.scale);
+    const img = asset && picture(doc, asset, asset.w * scale * o.scale, o.proof);
     if (asset && img) {
       ctx.save();
       ctx.clip(path);
@@ -175,11 +189,11 @@ const paintBody = (ctx: Ctx, doc: Doc, d: Drawn, o: PaintOptions) => {
   }
   if (item.type === "table") {
     for (const c of tableFills(item)) {
-      ctx.fillStyle = cssPaint(doc, c.paint);
+      ctx.fillStyle = cssPaint(doc, c.paint, o.proof);
       ctx.fillRect(c.box.x, c.box.y, c.box.w, c.box.h);
     }
     if (item.border?.width) {
-      setStroke(ctx, doc, item.border);
+      setStroke(ctx, doc, item.border, o.proof);
       ctx.beginPath();
       for (const [x1, y1, x2, y2] of tableLines(item)) {
         ctx.moveTo(x1, y1);
@@ -190,11 +204,11 @@ const paintBody = (ctx: Ctx, doc: Doc, d: Drawn, o: PaintOptions) => {
     }
   }
   if (item.stroke?.width) {
-    setStroke(ctx, doc, item.stroke);
+    setStroke(ctx, doc, item.stroke, o.proof);
     ctx.stroke(path);
     ctx.setLineDash([]);
   }
-  if (item.type === "text" || item.type === "table") paintText(ctx, doc, d, o.area);
+  if (item.type === "text" || item.type === "table") paintText(ctx, doc, d, o);
 };
 
 /** Draws one entry of `drawList`. */
@@ -231,7 +245,7 @@ export const paintItem = (ctx: Ctx, doc: Doc, d: Drawn, o: PaintOptions) => {
           // The light comes from the same side for turned items too.
           on.setTransform(1, 0, 0, 1, 0, 0);
           on.globalCompositeOperation = "destination-over";
-          on.shadowColor = cssPaint(doc, s.paint).replace(")", ` / ${s.opacity / 100})`);
+          on.shadowColor = cssPaint(doc, s.paint, o.proof).replace(")", ` / ${s.opacity / 100})`);
           on.shadowOffsetX = s.x * o.scale;
           on.shadowOffsetY = s.y * o.scale;
           on.shadowBlur = s.blur * o.scale;
@@ -266,7 +280,7 @@ export const paintPage = (ctx: Ctx, doc: Doc, surface: Id, o: PaintOptions) => {
   ctx.rect(area.x, area.y, area.w, area.h);
   ctx.clip();
   if (!o.transparent) {
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = paperColor(doc, !!o.proof);
     ctx.fillRect(area.x, area.y, area.w, area.h);
   }
   for (const d of drawList(doc, surface)) {
@@ -277,10 +291,13 @@ export const paintPage = (ctx: Ctx, doc: Doc, surface: Id, o: PaintOptions) => {
   ctx.restore();
 };
 
+/** What pages depend on besides the document, except for pictures. */
+export type Look = Pick<State, "fontsRev" | "colorRev" | "proof">;
 /** What the look of a page depends on. Two equal lists mean that nothing has to be painted again. */
-export const pageSignature = (doc: Doc, surface: Id, fontsRev: number): unknown[] => {
-  const { w, h, bleed } = doc.setup;
-  const out: unknown[] = [w, h, bleed, doc.swatches, fontsRev];
+export const pageSignature = (doc: Doc, surface: Id, look: Look): unknown[] => {
+  const { w, h, bleed, profile } = doc.setup;
+  const out: unknown[] = [w, h, bleed, profile, doc.customProfile, doc.swatches];
+  out.push(look.fontsRev, look.colorRev, look.proof);
   let pictures = false;
   for (const d of drawList(doc, surface)) {
     out.push(d.item, d.x, d.y);

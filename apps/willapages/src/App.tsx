@@ -141,7 +141,7 @@ const startChecks = () => {
   };
   later();
   const stop = useStore.subscribe((s, old) => {
-    if (s.doc !== old.doc || s.fontsRev !== old.fontsRev) later();
+    if (s.doc !== old.doc || s.fontsRev !== old.fontsRev || s.colorRev !== old.colorRev) later();
   });
   return () => {
     stop();

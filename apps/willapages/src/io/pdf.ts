@@ -1,10 +1,13 @@
 /** Print and screen PDFs. Text stays text, in the places the layout engine gave it. */
 import { type PDFDict, PDFDocument, PDFHexString, PDFName, type PDFRef, PDFString } from "pdf-lib";
+import type { Profile } from "../color/icc";
+import { inksOf, screenRgb } from "../color/manage";
+import { loadProfile } from "../color/profiles";
 import { pageLabel, spreads, storiesOf } from "../model/doc";
 import { boundsOf, overlaps, toPage } from "../model/geometry";
 import { paraText } from "../model/story";
-import { DEFAULT_CHAR, swatchOf, toCmyk, toRgb } from "../model/style";
-import type { Doc, Id, Item, Paint, Pt, Rect, Stroke } from "../model/types";
+import { DEFAULT_CHAR, swatchOf } from "../model/style";
+import type { Doc, Id, Item, Paint, ProfileId, Pt, Rect, Stroke } from "../model/types";
 import {
   type Drawn,
   dashOf,
@@ -25,6 +28,7 @@ import { type Heading, headings } from "./headings";
 import { canEmbed, PdfFont, utf16 } from "./pdfFonts";
 import { embedAsset, embedMask } from "./pdfImages";
 import { deflate, f, utf8 } from "./pdfStreams";
+import { describe, iccSpace, outputIntent, screenProfile } from "./pdfx";
 
 export interface PdfOptions {
   /** Indexes of pages, or null for all. */
@@ -34,7 +38,12 @@ export interface PdfOptions {
   bleed: boolean;
   /** Crop marks and a line with the name of the document and page. */
   marks: boolean;
+  /** Inks for print, or the colors of the screen. */
   color: "cmyk" | "rgb";
+  /** Keeps to PDF/X-4, which print shops ask for. Only for inks. Links are left out then. */
+  standard: "x4" | null;
+  /** Inks for this kind of print instead of the document's. Needed for documents made for screens. */
+  profile?: ProfileId;
   /** Pictures sharper than this many pixels per inch are made smaller. */
   imageDpi: number | null;
   title: string;
@@ -59,16 +68,33 @@ const path = (segs: Seg[]) =>
 const rect = (r: Rect) => `${f(r.x)} ${f(r.y)} ${f(r.w)} ${f(r.h)} re`;
 
 /** Names end up in PDF syntax, where # has a meaning of its own. */
-const colorant = (name: string) => PDFName.of(name.replace(/#/g, "#23") || "Spot");
-const moment = (d: Date) => `D:${d.toISOString().replace(/[-:T]/g, "").slice(0, 14)}Z`;
-const xml = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const colorant = (name: string) => {
+  // These two would print on every plate or on none.
+  const own = /^(All|None)$/.test(name) ? `${name} ink` : name;
+  return PDFName.of(own.replace(/#/g, "#23") || "Spot");
+};
+/** Black lines up to this width, in points, are printed on top of what is under them. */
+const THIN = 2;
 
-export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array> => {
-  await ensureFonts(doc);
+/** The document as it will be printed, with the profile to do it with. */
+const forPrint = async (doc: Doc, wanted?: ProfileId): Promise<{ doc: Doc; profile: Profile }> => {
+  const id = wanted ?? doc.setup.profile ?? "coated-eu";
+  const out = id === doc.setup.profile ? doc : { ...doc, setup: { ...doc.setup, profile: id } };
+  const profile = await loadProfile(out);
+  if (!profile) throw new Error("The color profile for print could not be read.");
+  return { doc: out, profile };
+};
+
+export const exportPdf = async (made: Doc, opts: PdfOptions): Promise<Uint8Array> => {
+  await ensureFonts(made);
+  const print = opts.color === "cmyk" ? await forPrint(made, opts.profile) : null;
+  if (!print) await loadProfile(made);
+  const doc = print?.doc ?? made,
+    x4 = !!print && opts.standard === "x4";
   const pdf = await PDFDocument.create({ updateMetadata: false });
   const ctx = pdf.context;
   const { w: pageW, h: pageH } = doc.setup;
-  const cmyk = opts.color === "cmyk";
+  const cmyk = !!print;
   const bleed = opts.bleed ? doc.setup.bleed : 0;
   const room = bleed + (opts.marks ? MARK_ROOM : 0);
 
@@ -96,6 +122,9 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
     ColorSpace: ctx.obj({}),
   };
   const resources = ctx.register(ctx.obj({ ...res, ProcSet: ["PDF", "Text", "ImageB", "ImageC"] }));
+  const device = cmyk ? "DeviceCMYK" : "DeviceRGB";
+  // Without this, each viewer has its own idea of what red is.
+  if (!cmyk) res.ColorSpace.set(PDFName.of("DefaultRGB"), await iccSpace(ctx, screenProfile(3), 3));
   let names = 0;
   const put = (kind: PDFDict, prefix: string, value: Parameters<PDFDict["set"]>[1]) => {
     const name = `${prefix}${names++}`;
@@ -115,41 +144,55 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
   };
 
   /* colors */
-  const spotSpace = memo((swatch: Id) => {
-    const s = swatchOf(doc, swatch);
-    const color = s?.color ?? { space: "cmyk", c: 0, m: 0, y: 0, k: 100 };
-    const full = cmyk ? toCmyk(color).map((v) => v / 100) : toRgb(color).map((v) => v / 255);
-    return ctx.register(
-      ctx.obj([
-        "Separation",
-        colorant(s?.name ?? "Spot"),
-        cmyk ? "DeviceCMYK" : "DeviceRGB",
-        {
-          FunctionType: 2,
-          Domain: [0, 1],
-          C0: full.map(() => (cmyk ? 0 : 1)),
-          C1: full,
-          N: 1,
-        },
-      ]),
-    );
-  });
-  const spotName = memo((swatch: Id) => put(res.ColorSpace, "CS", spotSpace(swatch)));
-  const rgbOf = (p: Paint) => {
-    const s = swatchOf(doc, p.swatch);
-    return (s ? toRgb(s.color) : [0, 0, 0]).map((v) => 1 - (1 - v / 255) * (p.tint / 100));
+  /** Parts from 0 to 1 of the inks, or of red, green and blue. */
+  const partsOf = (swatch: Id, tint: number): number[] => {
+    // A swatch that is gone shows as black.
+    const color = swatchOf(doc, swatch)?.color ?? { space: "cmyk", c: 0, m: 0, y: 0, k: 100 };
+    return print
+      ? inksOf(doc, color, tint, print.profile).map((v) => v / 100)
+      : screenRgb(doc, color, tint).map((v) => v / 255);
   };
-  const cmykOf = (p: Paint) => {
+  /** By name, because two swatches with one name share a plate and must look the same. */
+  const spotSpace = memo((name: string) => {
+    const s = doc.swatches.find((x) => x.spot && x.name === name);
+    const steps = 32;
+    // Tints of an RGB color are not in step with its inks, so they are noted one by one.
+    const table = Array.from({ length: steps + 1 }, (_, i) =>
+      partsOf(s?.id ?? "", (i * 100) / steps).map((v) => Math.round(v * 255)),
+    );
+    const tint =
+      s?.color.space === "rgb"
+        ? ctx.register(
+            ctx.stream(new Uint8Array(table.flat()), {
+              FunctionType: 0,
+              Domain: [0, 1],
+              Range: [0, 1, 0, 1, 0, 1, 0, 1],
+              Size: [steps + 1],
+              BitsPerSample: 8,
+            }),
+          )
+        : ctx.obj({
+            FunctionType: 2,
+            Domain: [0, 1],
+            C0: [0, 0, 0, 0],
+            C1: partsOf(s?.id ?? "", 100),
+            N: 1,
+          });
+    return ctx.register(ctx.obj(["Separation", colorant(name), "DeviceCMYK", tint]));
+  });
+  const spotName = memo((name: string) => put(res.ColorSpace, "CS", spotSpace(name)));
+  /** The name of a paint's own ink. It only makes sense in print, elsewhere it is converted. */
+  const spotOf = (p: Paint) => {
     const s = swatchOf(doc, p.swatch);
-    return (s ? toCmyk(s.color) : [0, 0, 0, 100]).map((v) => ((v / 100) * p.tint) / 100);
+    return cmyk && s?.spot ? s.name : null;
   };
   const setColor = (p: Paint, stroke = false): string => {
-    // An ink of its own only makes sense in print. In RGB files everything is converted.
-    if (cmyk && swatchOf(doc, p.swatch)?.spot)
+    const spot = spotOf(p);
+    if (spot !== null)
       return stroke
-        ? `/${spotName(p.swatch)} CS ${f(p.tint / 100)} SCN`
-        : `/${spotName(p.swatch)} cs ${f(p.tint / 100)} scn`;
-    const c = cmyk ? cmykOf(p) : rgbOf(p);
+        ? `/${spotName(spot)} CS ${f(p.tint / 100)} SCN`
+        : `/${spotName(spot)} cs ${f(p.tint / 100)} scn`;
+    const c = partsOf(p.swatch, p.tint);
     const op = cmyk ? "k" : "rg";
     return `${c.map(f).join(" ")} ${stroke ? op.toUpperCase() : op}`;
   };
@@ -164,6 +207,28 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
       ctx.register(ctx.obj({ Type: "ExtGState", ca: n, CA: n, AIS: false })),
     ),
   );
+
+  /**
+   * Black text and thin black lines go on top of the colors under them, so that no paper shows at
+   * their edges when the plates are a hair off. Everything else, white above all, must knock out.
+   */
+  const isBlack = (p: Paint) => {
+    if (!cmyk || spotOf(p) !== null) return false;
+    const [c, m, y, k] = partsOf(p.swatch, p.tint);
+    return k === 1 && !c && !m && !y;
+  };
+  const overprint = memo((on: boolean) =>
+    put(
+      res.ExtGState,
+      "GS",
+      ctx.register(ctx.obj({ Type: "ExtGState", OP: on, op: on, ...(on ? { OPM: 1 } : {}) })),
+    ),
+  );
+  const onTop = (ops: string[]) => [`/${overprint(true)} gs`, ...ops, `/${overprint(false)} gs`];
+  const line = (s: Stroke, ops: string[]) => {
+    const out = [setStroke(s), ...ops];
+    return s.width <= THIN && isBlack(s.paint) ? onTop(out) : out;
+  };
 
   /* fonts */
   const fonts = new Map<string, PdfFont | null>();
@@ -191,7 +256,11 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
       put(
         res.XObject,
         "Im",
-        await embedAsset(ctx, doc.assets[id], scale, { color: opts.color, dpi: opts.imageDpi }),
+        await embedAsset(ctx, doc.assets[id], scale, {
+          doc,
+          profile: print?.profile ?? null,
+          dpi: opts.imageDpi,
+        }),
       ),
     );
   if (drawn.some((d) => d.item.shadow)) await whenImagesReady(doc);
@@ -274,8 +343,12 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
   };
 
   const textFrame = (frame: FrameLayout): string[] => {
-    const out = frame.rules.map((r) => `${setColor(r.paint)}\n${rect(r)} f`);
-    let color = "";
+    const out = frame.rules.flatMap((r) => {
+      const ops = [setColor(r.paint), `${rect(r)} f`];
+      return Math.min(r.w, r.h) <= THIN && isBlack(r.paint) ? onTop(ops) : ops;
+    });
+    let color = "",
+      top = false;
     for (const line of frame.lines)
       for (const run of line.runs) {
         if (!run.glyphs.length || run.size <= 0) continue;
@@ -283,8 +356,13 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
         const c = setColor(run.paint);
         if (c !== color) out.push(c);
         color = c;
+        if (isBlack(run.paint) !== top) {
+          top = !top;
+          out.push(`/${overprint(top)} gs`);
+        }
         out.push(font ? `BT\n${textRun(run, font)}\nET` : glyphShape(run));
       }
+    if (top) out.push(`/${overprint(false)} gs`);
     return out;
   };
   const framesOf = (d: Drawn): FrameLayout[] =>
@@ -301,9 +379,11 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
     if (item.type === "line") {
       if (!item.stroke?.width) return out;
       const { from, to, ends } = lineParts(item);
-      out.push(setStroke(item.stroke), `${f(from)} 0 m ${f(to)} 0 l S`);
-      for (const e of ends) out.push(setColor(item.stroke.paint), path(e), "f");
-      return out;
+      return line(item.stroke, [
+        `${f(from)} 0 m ${f(to)} 0 l S`,
+        ...(ends.length ? [setColor(item.stroke.paint)] : []),
+        ...ends.flatMap((e) => [path(e), "f"]),
+      ]);
     }
     const edge = path(outlineOf(item));
     if (item.fill) out.push(setColor(item.fill), edge, "f");
@@ -326,12 +406,13 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
       for (const c of tableFills(item)) out.push(setColor(c.paint), `${rect(c.box)} f`);
       if (item.border?.width)
         out.push(
-          setStroke(item.border),
-          ...tableLines(item).map(([a, b, c, e]) => `${f(a)} ${f(b)} m ${f(c)} ${f(e)} l`),
-          "S",
+          ...line(item.border, [
+            ...tableLines(item).map(([a, b, c, e]) => `${f(a)} ${f(b)} m ${f(c)} ${f(e)} l`),
+            "S",
+          ]),
         );
     }
-    if (item.stroke?.width) out.push(setStroke(item.stroke), edge, "S");
+    if (item.stroke?.width) out.push(...line(item.stroke, [edge, "S"]));
     for (const frame of framesOf(d)) out.push(...textFrame(frame));
     return out;
   };
@@ -382,10 +463,10 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
     const { data } = cast.c.getImageData(0, 0, w, h);
     const alpha = new Uint8Array(w * h);
     for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
-    const spot = cmyk && swatchOf(doc, s.paint.swatch)?.spot;
-    const pixel = (spot ? [s.paint.tint / 100] : cmyk ? cmykOf(s.paint) : rgbOf(s.paint)).map((v) =>
-      Math.round(v * 255),
-    );
+    const spot = spotOf(s.paint);
+    const pixel = (
+      spot !== null ? [s.paint.tint / 100] : partsOf(s.paint.swatch, s.paint.tint)
+    ).map((v) => Math.round(v * 255));
     const image = put(
       res.XObject,
       "Sh",
@@ -396,7 +477,7 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
           Width: 1,
           Height: 1,
           BitsPerComponent: 8,
-          ColorSpace: spot ? spotSpace(s.paint.swatch) : cmyk ? "DeviceCMYK" : "DeviceRGB",
+          ColorSpace: spot !== null ? spotSpace(spot) : device,
           SMask: await embedMask(ctx, alpha, w, h),
         }),
       ),
@@ -414,7 +495,6 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
     ];
   };
 
-  const groupSpace = cmyk ? "DeviceCMYK" : "DeviceRGB";
   const itemOps = async (d: Drawn): Promise<string[]> => {
     const { item } = d;
     if (item.opacity <= 0) return [];
@@ -431,7 +511,7 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
         Subtype: "Form",
         BBox: [b.x + d.x, b.y + d.y, b.x + b.w + d.x, b.y + b.h + d.y],
         Resources: resources,
-        Group: { Type: "Group", S: "Transparency", CS: groupSpace, I: true, K: false },
+        Group: { Type: "Group", S: "Transparency", CS: device, I: true, K: false },
       }),
     );
     out.push("q", `/${opacity(item.opacity / 100)} gs`, `/${put(res.XObject, "Fm", form)} Do`, "Q");
@@ -564,7 +644,7 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
       const b = paintedBounds(d.item);
       if (!overlaps({ ...b, x: b.x + d.x, y: b.y + d.y }, area)) continue;
       ops.push(...(await itemOps(d)));
-      if (d.item.opacity <= 0) continue;
+      if (d.item.opacity <= 0 || x4) continue;
       for (const link of linksOf(d)) {
         const at = (p: Pt) => {
           const q = toPage(d.item as Item, p);
@@ -616,7 +696,7 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
     node.set(PDFName.of("BleedBox"), ctx.obj(box(bleed)));
     node.set(PDFName.of("TrimBox"), ctx.obj(box(0)));
     node.set(PDFName.of("Resources"), resources);
-    node.set(PDFName.of("Group"), ctx.obj({ Type: "Group", S: "Transparency", CS: groupSpace }));
+    node.set(PDFName.of("Group"), ctx.obj({ Type: "Group", S: "Transparency", CS: device }));
     node.set(PDFName.of("Contents"), ctx.register(await deflate(ctx, utf8(ops.join("\n")), {})));
     if (annots.length) node.set(PDFName.of("Annots"), ctx.obj(annots));
     // Lets the window breathe between the pages of a long document.
@@ -677,30 +757,20 @@ export const exportPdf = async (doc: Doc, opts: PdfOptions): Promise<Uint8Array>
     PDFString.of(region ? `${lang}-${region.toUpperCase()}` : lang || "en"),
   );
   catalog.set(PDFName.of("ViewerPreferences"), ctx.obj({ DisplayDocTitle: true }));
-  const now = new Date(),
-    title = opts.title || "Untitled";
-  ctx.trailerInfo.Info = ctx.register(
-    ctx.obj({
-      Title: PDFHexString.fromText(title),
-      Creator: PDFString.of("WillaPages"),
-      Producer: PDFString.of("WillaPages"),
-      CreationDate: PDFString.of(moment(now)),
-      ModDate: PDFString.of(moment(now)),
-    }),
-  );
-  const iso = `${now.toISOString().slice(0, 19)}Z`;
-  catalog.set(
-    PDFName.of("Metadata"),
-    ctx.register(
-      ctx.stream(
-        utf8(`<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xml(title)}</rdf:li></rdf:Alt></dc:title><xmp:CreatorTool>WillaPages</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><pdf:Producer>WillaPages</pdf:Producer></rdf:Description></rdf:RDF></x:xmpmeta>
-<?xpacket end="w"?>`),
-        { Type: "Metadata", Subtype: "XML" },
-      ),
-    ),
-  );
-  return pdf.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
+  if (print)
+    catalog.set(
+      PDFName.of("OutputIntents"),
+      ctx.obj([await outputIntent(ctx, doc, print.profile)]),
+    );
+  catalog.set(PDFName.of("Metadata"), describe(ctx, opts.title || "Untitled", x4));
+  const bytes = await pdf.save({
+    useObjectStreams: true,
+    addDefaultPage: false,
+    updateFieldAppearances: false,
+  });
+  // The library always writes "%PDF-1.7". Nothing newer than 1.6 is used, which PDF/X-4 is based on.
+  bytes[7] = "6".charCodeAt(0);
+  return bytes;
 };
 
 /** The space most glyphs of a run have after them, so that it is written as tracking and not as gaps. */

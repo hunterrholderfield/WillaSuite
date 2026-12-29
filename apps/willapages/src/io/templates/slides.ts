@@ -18,20 +18,18 @@ export const slides = (): Doc => {
       gutter: 16,
       bleed: 0,
       unit: "pt",
+      profile: null,
     },
     8,
-    palette(
-      {
-        night: ["Night", "#1d2540"],
-        road: ["Road", "#141a30"],
-        dusk: ["Dusk", "#36427a"],
-        brick: ["Brick", "#e2654a"],
-        teal: ["Teal", "#1f7a74"],
-        lamp: ["Lamplight", "#f6c667"],
-        flour: ["Flour", "#fbf6ea"],
-      },
-      true,
-    ),
+    palette({
+      night: ["Night", "#1d2540"],
+      road: ["Road", "#141a30"],
+      dusk: ["Dusk", "#36427a"],
+      brick: ["Brick", "#e2654a"],
+      teal: ["Teal", "#1f7a74"],
+      lamp: ["Lamplight", "#f6c667"],
+      flour: ["Flour", "#fbf6ea"],
+    }),
     [
       style(
         "body",
