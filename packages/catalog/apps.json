@@ -1,0 +1,50 @@
+[
+  {
+    "id": "willashop",
+    "name": "WillaShop",
+    "summary": "Edit and retouch photos",
+    "color": "#E5573F",
+    "stage": "building",
+    "opens": ["willashop", "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif"]
+  },
+  {
+    "id": "willadraw",
+    "name": "WillaDraw",
+    "summary": "Draw logos and illustrations",
+    "color": "#2F9468",
+    "stage": "building",
+    "opens": ["willadraw", "svg"]
+  },
+  {
+    "id": "willaeffects",
+    "name": "WillaEffects",
+    "summary": "Create motion graphics",
+    "color": "#3B78D8",
+    "stage": "building",
+    "opens": ["willaeffects"]
+  },
+  {
+    "id": "willacut",
+    "name": "WillaCut",
+    "summary": "Edit video",
+    "color": "#C2478A",
+    "stage": "planned",
+    "opens": ["willacut"]
+  },
+  {
+    "id": "willasound",
+    "name": "WillaSound",
+    "summary": "Record and mix audio",
+    "color": "#7A8F2A",
+    "stage": "planned",
+    "opens": ["willasound"]
+  },
+  {
+    "id": "willapages",
+    "name": "WillaPages",
+    "summary": "Lay out print and digital pages",
+    "color": "#B0692F",
+    "stage": "planned",
+    "opens": ["willapages"]
+  }
+]
