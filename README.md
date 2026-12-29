@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/willa-shake.svg" width="320" alt="Animated comic of Willa, a golden retriever, sitting on a rug and holding out a paw to shake">
+<img src="docs/images/willa-shake.gif" width="320" alt="Animated comic of Willa, a golden retriever, sitting on a rug, raising a paw to shake and putting it back down">
 
 # WillaSuite
 
