@@ -42,6 +42,15 @@ The hub finds and launches an app without any changes to the hub when the app fo
 
 To try an app from the hub, build it once with `pnpm tauri build --debug --no-bundle` in its folder, then run `pnpm hub`.
 
+## Making a release
+
+1. **Version.** Change `version` under `[workspace.package]` in `Cargo.toml`, run `cargo update --workspace`, and add a part for that version to `CHANGELOG.md`. Merge that into `main`.
+2. **Installers.** Start the [Installers workflow](https://github.com/hunterrholderfield/willasuite/actions/workflows/installers.yml) by hand on `main` and wait until every job passes. If a machine was not available, choose "Re-run failed jobs".
+3. **Draft.** Start the [Release workflow](https://github.com/hunterrholderfield/willasuite/actions/workflows/release.yml) by hand on `main`. It takes the installers from step 2 and stops if one is missing.
+4. **Publish.** Open the draft on the [releases page](https://github.com/hunterrholderfield/willasuite/releases), try the installers, and press Publish. This also creates the version tag.
+
+To replace a draft, run step 3 again. Changes made to the draft by hand are lost, so change the text in `CHANGELOG.md` or `.github/release/notes.md` instead.
+
 ## Shared interface
 
 Import `@willasuite/ui/styles.css` once, wrap the app in `ToastProvider`, and use the `--w-*` variables instead of fixed colors so that light and dark both work.

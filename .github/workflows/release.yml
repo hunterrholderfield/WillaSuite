@@ -1,0 +1,100 @@
+name: Release
+
+# Puts the installers of one finished Installers run on a draft release page. It builds
+# nothing. The draft is only visible to maintainers until someone presses Publish.
+# The steps are in CONTRIBUTING.md under "Making a release".
+#
+# On a pull request that changes the release files, it does a trial run without the draft.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Number of the Installers run to use. Empty: the newest one started by hand on main."
+      allow_missing:
+        description: "Go ahead when some installers are missing"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/scripts/prepare-release.mjs"
+      - ".github/release/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      commit: ${{ steps.files.outputs.commit }}
+      version: ${{ steps.files.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: files
+        env:
+          RUN: ${{ inputs.run }}
+          ALLOW_MISSING: ${{ github.event_name == 'pull_request' || inputs.allow_missing }}
+        run: |
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list --workflow installers.yml --branch main --event workflow_dispatch \
+              --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          [ -n "$RUN" ] || { echo "::error::Start the Installers workflow on main first."; exit 1; }
+          read -r workflow branch commit < <(gh run view "$RUN" --json workflowName,headBranch,headSha \
+            --jq '[.workflowName, .headBranch, .headSha] | join(" ")')
+          if [ "$workflow $branch" != "Installers main" ]; then
+            echo "::error::Run $RUN is not an Installers run on main."; exit 1
+          fi
+          echo "Using run $RUN, commit $commit"
+          gh run download "$RUN" --dir "$RUNNER_TEMP/artifacts"
+          find "$RUNNER_TEMP/artifacts" -type f -name "*.AppImage"
+          flags=()
+          if [ "$ALLOW_MISSING" = true ]; then flags+=(--allow-missing); fi
+          node .github/scripts/prepare-release.mjs "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/release" "${flags[@]}"
+          ls -l "$RUNNER_TEMP/release"
+          cat "$RUNNER_TEMP/release/notes.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          compression-level: 0
+          retention-days: 3
+
+  draft:
+    needs: prepare
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.prepare.outputs.version }}
+      COMMIT: ${{ needs.prepare.outputs.commit }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - run: |
+          state=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$state" = false ]; then
+            echo "::error::$TAG is already published. Raise the version first."; exit 1
+          fi
+          # A draft that is still open is made again, so that it never mixes two builds.
+          if [ "$state" = true ]; then gh release delete "$TAG" --yes; fi
+          mv release/notes.md notes.md
+          gh release create "$TAG" --draft --target "$COMMIT" --title "WillaSuite ${TAG#v}" \
+            --notes-file notes.md release/*

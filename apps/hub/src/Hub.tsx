@@ -64,19 +64,23 @@ export function Hub() {
         title={`${missing?.name} is not installed`}
         onClose={() => setMissing(null)}
         footer={
-          <Button
-            variant="primary"
-            onClick={async () => {
-              if (missing && (await hub.chooseLocation(missing.id))) setMissing(null);
-            }}
-          >
-            Choose its location…
-          </Button>
+          <>
+            <Button
+              onClick={async () => {
+                if (missing && (await hub.chooseLocation(missing.id))) setMissing(null);
+              }}
+            >
+              Choose its location…
+            </Button>
+            <Button variant="primary" onClick={() => void hub.openDownloads()}>
+              Get {missing?.name}
+            </Button>
+          </>
         }
       >
         <p>
-          WillaSuite looked in the usual places and did not find it. If you have {missing?.name} on
-          this computer, choose where it is.
+          Download {missing?.name} from the WillaSuite page and install it, then come back here. If
+          you already have it on this computer, choose where it is.
         </p>
       </Dialog>
 

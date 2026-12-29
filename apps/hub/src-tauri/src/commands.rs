@@ -276,6 +276,17 @@ pub fn open_website(app: AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Opens the page with the newest installers.
+#[tauri::command(async)]
+pub fn open_downloads(app: AppHandle) -> Result<(), String> {
+    app.opener()
+        .open_url(
+            concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest"),
+            None::<&str>,
+        )
+        .map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
