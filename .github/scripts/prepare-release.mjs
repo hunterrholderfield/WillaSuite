@@ -56,12 +56,12 @@ mkdirSync(to, { recursive: true });
 /** Copies one installer under its new name. Returns that name, or null if it is missing. */
 function take(app, system, [ending, newEnding]) {
   const folder = join(from, `${app.id}-${system.artifact}`);
-  const found = existsSync(folder)
-    ? readdirSync(folder, { recursive: true }).filter((path) => path.endsWith(ending))
-    : [];
+  // The artifact can also hold build tools that are AppImages themselves.
+  const ours = (path) => path.endsWith(ending) && /^Willa\w+[_-]/.test(basename(path));
+  const found = existsSync(folder) ? readdirSync(folder, { recursive: true }).filter(ours) : [];
   if (found.length !== 1) {
     problems.push(
-      `${app.name}: expected one ${ending} for ${system.artifact}, found ${found.length}`,
+      `${app.name}: expected one ${ending} for ${system.artifact}, found ${found.join(", ") || "none"}`,
     );
     return null;
   }

@@ -57,6 +57,7 @@ jobs:
           fi
           echo "Using run $RUN, commit $commit"
           gh run download "$RUN" --dir "$RUNNER_TEMP/artifacts"
+          find "$RUNNER_TEMP/artifacts" -type f -name "*.AppImage"
           flags=()
           if [ "$ALLOW_MISSING" = true ]; then flags+=(--allow-missing); fi
           node .github/scripts/prepare-release.mjs "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/release" "${flags[@]}"
