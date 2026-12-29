@@ -22,14 +22,14 @@ The download page has install steps for Windows, Mac (Apple silicon only) and Li
 
 ## The apps
 
-| App              | What it's for                      | What it can do                                                                                                     |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **WillaShop**    | Editing and retouching photos      | Layers and masks, healing and cloning, 14 adjustments you can change later, and 15 filters. Opens and exports PSD. |
-| **WillaDraw**    | Drawing logos and illustrations    | Pen, pencil, shapes and text, gradients, layers and several boards per drawing. Opens and exports SVG.             |
-| **WillaEffects** | Creating motion graphics           | Keyframes on every property, a curve editor, masks, motion blur and 28 effects. Exports video, GIF and PNG.        |
-| **WillaCut**     | Editing video                      | Any number of tracks, color correction, 15 transitions, titles, captions and a sound mixer.                        |
-| **WillaSound**   | Recording and mixing audio         | Multitrack recording, noise and click repair, 19 live effects and automation. Exports WAV, AIFF, FLAC and MP3.     |
-| **WillaPages**   | Laying out print and digital pages | Linked text frames, styles, tables and eight templates. Exports PDF for print or screen.                           |
+| App              | What it's for                      | What it can do                                                                                                             |
+| ---------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **WillaShop**    | Editing and retouching photos      | Layers, groups and masks, healing and cloning, 14 adjustments you can change later, and 15 filters. Opens and exports PSD. |
+| **WillaDraw**    | Drawing logos and illustrations    | Pen, pencil, shapes and text, gradients, layers and several boards per drawing. Opens and exports SVG, exports PDF.        |
+| **WillaEffects** | Creating motion graphics           | Keyframes on every property, a curve editor, masks, motion blur and 28 effects. Exports video, GIF and PNG.                |
+| **WillaCut**     | Editing video                      | Any number of tracks, color correction, 15 transitions, titles, captions and a sound mixer.                                |
+| **WillaSound**   | Recording and mixing audio         | Multitrack recording, noise and click repair, 19 live effects and automation. Exports WAV, AIFF, FLAC and MP3.             |
+| **WillaPages**   | Laying out print and digital pages | Linked text frames, styles, tables and eight templates. Exports PDF for screen, or for print with color profiles.          |
 
 ![Screenshots of WillaShop, WillaDraw, WillaEffects, WillaCut, WillaSound and WillaPages](docs/images/apps.jpg)
 
