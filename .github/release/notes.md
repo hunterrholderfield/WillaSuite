@@ -26,7 +26,7 @@ You need Windows 10 or 11 on a regular (x64) PC.
 
 You need a Mac with Apple silicon (M1 or newer). Intel Macs are not supported yet.
 
-1. Open the file you downloaded and drag the app to **Applications**.
+1. Open the file you downloaded, agree to the license, and drag the app to **Applications**.
 2. Open the app. The Mac blocks it, because Apple has not checked it. Close that message.
 3. Go to **System Settings**, then **Privacy & Security**. Scroll down and choose **Open Anyway**.
 
