@@ -168,5 +168,9 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(text);
 }
 
-export const lutBytes = (lut: Lut): Uint8Array =>
-  Uint8Array.from(atob(lut.data), (c) => c.charCodeAt(0));
+export function lutBytes(lut: Lut): Uint8Array {
+  const text = atob(lut.data);
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i);
+  return bytes;
+}
