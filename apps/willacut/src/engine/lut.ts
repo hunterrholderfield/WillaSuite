@@ -6,6 +6,9 @@ const MAX_SIZE = 65;
 /** One-dimensional tables become a cube of this size. */
 const FROM_1D = 33;
 
+/** A row of the table. The last two groups are empty when the row is too short. */
+const COLOR = /^([-+.\d]\S*)(?:\s+(\S+))?(?:\s+(\S+))?/;
+
 type Rgb = [number, number, number];
 
 /** Reads a .cube file. Throws an Error with a message for the person. */
@@ -26,6 +29,17 @@ export function parseCube(text: string, name: string): Lut {
     .forEach((raw, i) => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) return;
+      // Large files have hundreds of thousands of these lines, so one match does all the work.
+      const row = COLOR.exec(line);
+      if (row) {
+        const r = Number(row[1]);
+        const g = Number(row[2]);
+        const b = Number(row[3]);
+        // The sum is finite only when all three are.
+        if (!Number.isFinite(r + g + b)) fail(`Line ${i + 1} should have 3 numbers.`);
+        values.push(r, g, b);
+        return;
+      }
       const [word, ...rest] = line.split(/\s+/);
       const numbers = (from: string[], count: number) => {
         const list = from.slice(0, count).map(Number);
@@ -33,11 +47,6 @@ export function parseCube(text: string, name: string): Lut {
           fail(`Line ${i + 1} should have ${count === 1 ? "a number" : `${count} numbers`}.`);
         return list;
       };
-      if (/^[-+.\d]/.test(word)) {
-        const [r, g, b] = numbers([word, ...rest], 3);
-        values.push(r, g, b);
-        return;
-      }
       switch (word.toUpperCase()) {
         case "TITLE":
           title = line
@@ -82,7 +91,7 @@ export function parseCube(text: string, name: string): Lut {
 
   const plain = min.every((v) => v === 0) && max.every((v) => v === 1);
   let out = size;
-  let data = values;
+  let data: ArrayLike<number> = values;
   if (!cube || !plain || size > MAX_SIZE) {
     out = cube ? Math.min(size, MAX_SIZE) : FROM_1D;
     data = resample(values, size, cube, min, max, out);
@@ -91,7 +100,7 @@ export function parseCube(text: string, name: string): Lut {
     id: uid(),
     name: title || name.replace(/\.cube$/i, ""),
     size: out,
-    data: toBase64(Uint8Array.from(data, (v) => Math.round(Math.min(1, Math.max(0, v)) * 255))),
+    data: toBase64(toBytes(data)),
   };
 }
 
@@ -103,8 +112,8 @@ function resample(
   min: Rgb,
   max: Rgb,
   out: number,
-): number[] {
-  const data: number[] = [];
+): Float64Array {
+  const data = new Float64Array(out ** 3 * 3);
   const spot = (axis: number, i: number): [number, number] => {
     const v = (i / (out - 1) - min[axis]) / (max[axis] - min[axis]);
     const at = Math.min(1, Math.max(0, v)) * (size - 1);
@@ -112,31 +121,44 @@ function resample(
     return [low, at - low];
   };
   const axes = [0, 1, 2].map((axis) => Array.from({ length: out }, (_, i) => spot(axis, i)));
-  for (let b = 0; b < out; b++)
-    for (let g = 0; g < out; g++)
-      for (let r = 0; r < out; r++) {
-        const at = [axes[0][r], axes[1][g], axes[2][b]];
-        for (let c = 0; c < 3; c++) {
-          if (!cube) {
-            const [low, k] = at[c];
-            data.push(values[low * 3 + c] * (1 - k) + values[(low + 1) * 3 + c] * k);
-            continue;
-          }
-          let sum = 0;
-          for (let corner = 0; corner < 8; corner++) {
-            let index = 0;
-            let weight = 1;
-            for (let axis = 2; axis >= 0; axis--) {
-              const up = (corner >> axis) & 1;
-              index = index * size + at[axis][0] + up;
-              weight *= up ? at[axis][1] : 1 - at[axis][1];
-            }
-            if (weight) sum += values[index * 3 + c] * weight;
-          }
-          data.push(sum);
+  const [reds, greens, blues] = axes;
+  let to = 0;
+  const add = (index: number, weight: number) => {
+    // A point past the last one has no weight, and no value to read.
+    if (!weight) return;
+    for (let c = 0; c < 3; c++) data[to + c] += values[index * 3 + c] * weight;
+  };
+  for (const [b, bk] of blues)
+    for (const [g, gk] of greens)
+      for (const [r, rk] of reds) {
+        if (cube) {
+          const at = (b * size + g) * size + r;
+          const up = at + size;
+          const deep = at + size * size;
+          const far = deep + size;
+          add(at, (1 - rk) * (1 - gk) * (1 - bk));
+          add(at + 1, rk * (1 - gk) * (1 - bk));
+          add(up, (1 - rk) * gk * (1 - bk));
+          add(up + 1, rk * gk * (1 - bk));
+          add(deep, (1 - rk) * (1 - gk) * bk);
+          add(deep + 1, rk * (1 - gk) * bk);
+          add(far, (1 - rk) * gk * bk);
+          add(far + 1, rk * gk * bk);
+        } else {
+          data[to] = values[r * 3] * (1 - rk) + values[(r + 1) * 3] * rk;
+          data[to + 1] = values[g * 3 + 1] * (1 - gk) + values[(g + 1) * 3 + 1] * gk;
+          data[to + 2] = values[b * 3 + 2] * (1 - bk) + values[(b + 1) * 3 + 2] * bk;
         }
+        to += 3;
       }
   return data;
+}
+
+function toBytes(data: ArrayLike<number>): Uint8Array {
+  const bytes = new Uint8Array(data.length);
+  for (let i = 0; i < bytes.length; i++)
+    bytes[i] = Math.round(Math.min(1, Math.max(0, data[i])) * 255);
+  return bytes;
 }
 
 function toBase64(bytes: Uint8Array): string {
