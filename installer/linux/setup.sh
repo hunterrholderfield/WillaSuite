@@ -115,7 +115,10 @@ else
   root=pkexec
 fi
 if [ $kind = deb ]; then
-  $root apt-get install -y --reinstall --allow-downgrades "$@" || fail "The packages could not be installed."
+  # With an old package list, what the apps need can no longer be downloaded. Both steps are
+  # one command, so that the password is asked for once.
+  $root sh -c 'apt-get update; exec apt-get install -y --reinstall --allow-downgrades "$@"' \
+    sh "$@" || fail "The packages could not be installed."
 elif command -v dnf >/dev/null; then
   $root dnf install -y "$@" || fail "The packages could not be installed."
 else
