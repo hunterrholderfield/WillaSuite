@@ -5,7 +5,7 @@ import type { Doc, Id, Rect } from "../model/types";
 import { changedArea } from "../render/changes";
 import { imagesRev } from "../render/images";
 import { drawList, paintedBounds } from "../render/outline";
-import { pageSignature, paintItem, paintPage, sameSignature } from "../render/paint";
+import { pageSignature, paintItem, paintPage, paperColor, sameSignature } from "../render/paint";
 import { get } from "../state/store";
 import type { Colors } from "./colors";
 
@@ -45,7 +45,8 @@ export const fitCanvas = (el: HTMLCanvasElement): CanvasRenderingContext2D | nul
 export const paintStage = (el: HTMLCanvasElement, colors: Colors): boolean => {
   const ctx = fitCanvas(el);
   if (!ctx) return false;
-  const { doc, view, viewport, base, guides, fontsRev, cropping } = get(),
+  const state = get(),
+    { doc, view, viewport, base, guides, fontsRev, colorRev, proof, cropping } = state,
     dpr = window.devicePixelRatio || 1,
     { w, h } = doc.setup,
     s = view.z * dpr;
@@ -88,7 +89,8 @@ export const paintStage = (el: HTMLCanvasElement, colors: Colors): boolean => {
             r.y >= spread.y &&
             r.x + r.w <= spread.x + spread.w &&
             r.y + r.h <= spread.y + spread.h;
-          if (!within && overlaps(r, seen)) paintItem(ctx, doc, d, { scale: s, editing: cropping });
+          if (!within && overlaps(r, seen))
+            paintItem(ctx, doc, d, { scale: s, editing: cropping, proof });
         }
       }
       ctx.restore();
@@ -105,7 +107,7 @@ export const paintStage = (el: HTMLCanvasElement, colors: Colors): boolean => {
     ctx.shadowColor = colors.pageShadow;
     ctx.shadowBlur = 14 * dpr;
     ctx.shadowOffsetY = 3 * dpr;
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = paperColor(doc, proof);
     ctx.fillRect(left, top, right - left, bottom - top);
     ctx.restore();
     for (const p of spread.pages) {
@@ -114,7 +116,7 @@ export const paintStage = (el: HTMLCanvasElement, colors: Colors): boolean => {
         x1 = at(p.x + w, view.x),
         pw = x1 - x0,
         ph = bottom - top;
-      const o = { scale: s, preview, editing: cropping };
+      const o = { scale: s, preview, editing: cropping, proof };
       if (pw < 1 || ph < 1) continue;
       if (pw * ph > Math.max(el.width * el.height * 2.5, 4e6)) {
         kept.delete(p.id);
@@ -124,7 +126,7 @@ export const paintStage = (el: HTMLCanvasElement, colors: Colors): boolean => {
         ctx.restore();
         continue;
       }
-      const signature = [...pageSignature(doc, p.id, fontsRev), preview, cropping];
+      const signature = [...pageSignature(doc, p.id, state), preview, cropping];
       let k = kept.get(p.id);
       const same = !!k && sameSignature(k.signature, signature);
       if (k && same && k.scale !== s && zooming && k.cost > 6) {
@@ -134,8 +136,8 @@ export const paintStage = (el: HTMLCanvasElement, colors: Colors): boolean => {
       }
       if (!k || !same || k.scale !== s || k.canvas.width !== pw || k.canvas.height !== ph) {
         const fits = k?.scale === s && k.canvas.width === pw && k.canvas.height === ph;
-        // Only the document is different, not its fonts, its pictures or the way it is shown.
-        const rest = [fontsRev, imagesRev(), preview, cropping];
+        // Only the document is different, not its fonts, colors, pictures or the way it is shown.
+        const rest = [fontsRev, colorRev, proof, imagesRev(), preview, cropping];
         const area =
           k && fits && sameSignature(k.rest, rest) ? changedArea(k.doc, doc, p.id) : null;
         const kept2d = k?.canvas.getContext("2d");

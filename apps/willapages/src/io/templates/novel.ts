@@ -25,7 +25,7 @@ export const novel = (): Doc => {
       baseline: { start: TOP, step: LINE },
     },
     10,
-    palette({ ink: ["Ink", "#1c1a19"] }),
+    palette({ ink: ["Ink", "#1c1a19", [0, 0, 0, 100]] }),
     [
       style(
         "body",

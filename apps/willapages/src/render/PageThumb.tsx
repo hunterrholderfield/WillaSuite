@@ -16,8 +16,9 @@ export const PageThumb = ({ surface, width }: { surface: Id; width: number }) =>
       timer = 0;
     const paint = () => {
       timer = 0;
-      const { doc, fontsRev } = get();
-      const now = [...pageSignature(doc, surface, fontsRev), window.devicePixelRatio];
+      const s = get(),
+        { doc, proof } = s;
+      const now = [...pageSignature(doc, surface, s), window.devicePixelRatio];
       if (sameSignature(last, now)) return;
       last = now;
       const dpr = window.devicePixelRatio || 1,
@@ -27,7 +28,7 @@ export const PageThumb = ({ surface, width }: { surface: Id; width: number }) =>
       el.height = Math.round(width * dpr * (doc.setup.h / doc.setup.w));
       const scale = el.width / doc.setup.w;
       ctx.scale(scale, scale);
-      paintPage(ctx, doc, surface, { scale });
+      paintPage(ctx, doc, surface, { scale, proof });
     };
     // Not on every step of a drag. The canvas itself comes first.
     const later = () => {
@@ -40,7 +41,13 @@ export const PageThumb = ({ surface, width }: { surface: Id; width: number }) =>
     });
     io.observe(el);
     const stop = useStore.subscribe((s, p) => {
-      if (s.doc !== p.doc || s.fontsRev !== p.fontsRev) later();
+      if (
+        s.doc !== p.doc ||
+        s.fontsRev !== p.fontsRev ||
+        s.colorRev !== p.colorRev ||
+        s.proof !== p.proof
+      )
+        later();
     });
     const stopImages = onImages(later);
     return () => {

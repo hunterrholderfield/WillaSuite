@@ -1,3 +1,4 @@
+import { loadProfile } from "../color/profiles";
 import type { Doc, Id } from "../model/types";
 import { paintPage, whenImagesReady } from "../render/paint";
 import { ensureFonts } from "../text/fonts";
@@ -44,7 +45,7 @@ export const exportPng = async (
     h = Math.max(1, Math.round(doc.setup.h * scale));
   if (w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_AREA)
     throw new Error("That picture would be too large. Choose a lower resolution.");
-  await Promise.all([ensureFonts(doc), whenImagesReady(doc)]);
+  await Promise.all([ensureFonts(doc), whenImagesReady(doc), loadProfile(doc)]);
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;

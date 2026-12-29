@@ -54,12 +54,16 @@ export interface State {
   viewport: { w: number; h: number };
   /** Goes up when a font finishes loading, so that text is laid out again. */
   fontsRev: number;
+  /** Goes up when a color profile finishes loading, so that colors are worked out again. */
+  colorRev: number;
 
   snap: boolean;
   rulers: boolean;
   /** Frame edges, margins, columns and guides. Off is a preview of the printed page. */
   guides: boolean;
   baselineGrid: boolean;
+  /** Shows photos, RGB colors and the paper as they will look in print. Colors in inks always do. */
+  proof: boolean;
   theme: Theme;
   dialog: Dialog;
 }
@@ -92,10 +96,12 @@ export const useStore = create<State>()(() => ({
   view: { x: 0, y: 0, z: 1 },
   viewport: { w: 0, h: 0 },
   fontsRev: 0,
+  colorRev: 0,
   snap: true,
   rulers: true,
   guides: true,
   baselineGrid: false,
+  proof: false,
   theme: (["light", "dark"] as const).find((t) => t === stored("theme")) ?? "system",
   dialog: null,
 }));

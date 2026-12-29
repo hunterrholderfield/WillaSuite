@@ -1,3 +1,6 @@
+import { inGamut, maxInk } from "../color/icc";
+import { inksOf, screenRgb } from "../color/manage";
+import { profileOf } from "../color/profiles";
 import {
   baseOfSurface,
   cellOf,
@@ -9,7 +12,7 @@ import {
 } from "../model/doc";
 import { itemBounds } from "../model/geometry";
 import { charProps, paraProps, swatchOf } from "../model/style";
-import type { Doc, Id, Item, Paint, Story, Stroke } from "../model/types";
+import type { Doc, Id, Item, Paint, ProfileId, Story, Stroke } from "../model/types";
 import { layoutStory } from "../text/layout";
 import { plainText } from "./headings";
 
@@ -26,12 +29,38 @@ const LOW = 200,
   TOO_LOW = 100,
   TINY = 5,
   HAIRLINE = 0.25;
+/** Letters below these sizes show colored edges when the plates of three or four inks are off a little. */
+const SMALL_3 = 8,
+  SMALL_4 = 12;
 
+const LIMITS: Record<Exclude<ProfileId, "custom">, number> = {
+  "coated-eu": 330,
+  "coated-us": 320,
+  "magazine-us": 300,
+  "uncoated-eu": 300,
+  news: 260,
+};
+/** The most ink in one place, in percent of one ink, that dries well on the paper of a document. */
+export const inkLimit = (doc: Doc): number => {
+  const id = doc.setup.profile;
+  if (id && id !== "custom") return LIMITS[id];
+  // A print shop builds its limit into its own profile.
+  const profile = profileOf(doc);
+  return profile ? Math.min(340, Math.max(240, maxInk(profile))) : 330;
+};
+
+interface Lettering {
+  paint: Paint;
+  /** Smallest size it is used at. */
+  size: number;
+}
 interface TextFacts {
   /** Smallest size of visible text. */
   smallest: number;
   thinRule: boolean;
+  /** Colors of rules. */
   paints: Paint[];
+  letters: Map<string, Lettering>;
   empty: boolean;
 }
 /* A story that did not change has the same facts, so checks while typing only read the new text. */
@@ -42,7 +71,13 @@ const facts = new WeakMap<
 const factsOf = (doc: Doc, story: Story): TextFacts => {
   const hit = facts.get(story);
   if (hit && hit.styles === doc.paraStyles && hit.chars === doc.charStyles) return hit.is;
-  const is: TextFacts = { smallest: Infinity, thinRule: false, paints: [], empty: true };
+  const is: TextFacts = {
+    smallest: Infinity,
+    thinRule: false,
+    paints: [],
+    letters: new Map(),
+    empty: true,
+  };
   for (const p of story.paras) {
     const { ruleAbove, ruleBelow } = paraProps(doc, p);
     for (const r of [ruleAbove, ruleBelow])
@@ -54,7 +89,9 @@ const factsOf = (doc: Doc, story: Story): TextFacts => {
       if (!r.text.trim()) continue;
       const c = charProps(doc, p, r);
       is.smallest = Math.min(is.smallest, c.size);
-      is.paints.push(c.color);
+      const key = `${c.color.swatch} ${c.color.tint}`,
+        size = Math.min(c.size, is.letters.get(key)?.size ?? c.size);
+      is.letters.set(key, { paint: c.color, size });
       is.empty = false;
     }
   }
@@ -66,10 +103,14 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const strokesOf = (item: Item): Stroke[] =>
   [item.stroke, item.type === "table" ? item.border : null].filter((s): s is Stroke => !!s);
 
-/** Looks for what would go wrong in print. Text layout is cached, so this is cheap to repeat. */
+/**
+ * Looks for what would go wrong in print, or in general when the document is only for screens. Text
+ * layout is cached, so this is cheap to repeat.
+ */
 export const preflight = (doc: Doc): Issue[] => {
   const out: Issue[] = [];
   const { w, h, bleed, facing } = doc.setup;
+  const print = !!doc.setup.profile;
   const usedBases = new Set(doc.pages.map((p) => p.base));
   const add = (
     kind: string,
@@ -81,8 +122,20 @@ export const preflight = (doc: Doc): Issue[] => {
   ) => out.push({ id: `${kind}:${item ?? surface}`, level, surface, item, text, hint });
 
   const missing = new Map<string, { surface: Id; item: Id }>();
-  /** First place a swatch is used. */
-  const swatchAt = new Map<Id, { surface: Id; item: Id }>();
+  /** Where a swatch is used at its strongest. */
+  const swatchAt = new Map<Id, { surface: Id; item: Id; tint: number }>();
+  const inkCounts = new Map<string, number>();
+  const inkCount = (p: Paint) => {
+    const key = `${p.swatch} ${p.tint}`;
+    let n = inkCounts.get(key);
+    if (n === undefined) {
+      const s = swatchOf(doc, p.swatch);
+      // Traces of an ink are too light to see at the edge of a letter.
+      n = s && !s.spot ? inksOf(doc, s.color, p.tint).filter((v) => v >= 5).length : 1;
+      inkCounts.set(key, n);
+    }
+    return n;
+  };
   const doneStories = new Set<Id>();
 
   for (const { id: surface, items } of surfaces(doc)) {
@@ -91,7 +144,8 @@ export const preflight = (doc: Doc): Issue[] => {
     for (const item of items) {
       if (item.hidden || layerOf(doc, item)?.hidden) continue;
       const see = (p: Paint | null) => {
-        if (p && !swatchAt.has(p.swatch)) swatchAt.set(p.swatch, { surface, item: item.id });
+        if (p && p.tint > (swatchAt.get(p.swatch)?.tint ?? 0))
+          swatchAt.set(p.swatch, { surface, item: item.id, tint: p.tint });
       };
       see(item.fill);
       if (item.shadow) see(item.shadow.paint);
@@ -115,7 +169,18 @@ export const preflight = (doc: Doc): Issue[] => {
           );
         else if (asset.mime !== "image/svg+xml") {
           const ppi = Math.round(72 / item.content.scale);
-          if (ppi < LOW)
+          if (!print) {
+            // One point is one pixel or more on a screen.
+            if (ppi < 72)
+              add(
+                "resolution",
+                "warning",
+                surface,
+                item.id,
+                `“${asset.name}” is shown larger than it is`,
+                "It will look blurry. Make it smaller or use a larger picture.",
+              );
+          } else if (ppi < LOW)
             add(
               "resolution",
               ppi < TOO_LOW ? "error" : "warning",
@@ -133,7 +198,7 @@ export const preflight = (doc: Doc): Issue[] => {
       const texts = storiesOf(item)
         .map((s) => doc.stories[s])
         .filter((s): s is Story => !!s);
-      if (thin || texts.some((s) => !doneStories.has(s.id) && factsOf(doc, s).thinRule))
+      if (print && (thin || texts.some((s) => !doneStories.has(s.id) && factsOf(doc, s).thinRule)))
         add(
           "hairline",
           "warning",
@@ -148,6 +213,7 @@ export const preflight = (doc: Doc): Issue[] => {
         doneStories.add(story.id);
         const f = factsOf(doc, story);
         for (const p of f.paints) see(p);
+        for (const l of f.letters.values()) see(l.paint);
         if (f.empty) {
           if (item.type === "text" && !item.fill && !item.stroke && !story.paras.some(plainText))
             add(
@@ -160,7 +226,7 @@ export const preflight = (doc: Doc): Issue[] => {
             );
           continue;
         }
-        if (f.smallest < TINY)
+        if (print && f.smallest < TINY)
           add(
             "tiny",
             "warning",
@@ -168,6 +234,23 @@ export const preflight = (doc: Doc): Issue[] => {
             item.id,
             `Text is only ${round(f.smallest)} pt tall`,
             `Text under ${TINY} pt is hard to read in print.`,
+          );
+        const mixed = print
+          ? [...f.letters.values()].find(
+              (l) =>
+                l.size < SMALL_4 &&
+                inkCount(l.paint) > 2 &&
+                (l.size < SMALL_3 || inkCount(l.paint) > 3),
+            )
+          : null;
+        if (mixed)
+          add(
+            "mixed",
+            "warning",
+            surface,
+            item.id,
+            `Small text is printed in ${inkCount(mixed.paint)} inks`,
+            `Its edges may look blurred. Use black, or a color of one or two inks instead of ${swatchOf(doc, mixed.paint.swatch)?.name ?? "this one"}.`,
           );
         const layout = layoutStory(doc, story.id);
         if (layout.overset !== null) {
@@ -190,7 +273,7 @@ export const preflight = (doc: Doc): Issue[] => {
 
       const inked =
         item.type === "image" || item.type === "line" || !!item.fill || strokesOf(item).length > 0;
-      if (bleed > 0 && inked) {
+      if (print && bleed > 0 && inked) {
         const b = itemBounds(item);
         const side = sideOf(doc, surface);
         /** How far the item sticks out past each edge that gets cut. */
@@ -219,18 +302,31 @@ export const preflight = (doc: Doc): Issue[] => {
       hint: "Install it, or choose another font. Until then the text is shown in a stand-in.",
       ...at,
     });
-  // Without bleed a document is made for the screen, where RGB is right.
-  if (bleed > 0)
-    for (const [id, at] of swatchAt) {
+  const profile = profileOf(doc);
+  if (profile) {
+    const limit = inkLimit(doc);
+    for (const [id, { tint, ...at }] of swatchAt) {
       const s = swatchOf(doc, id);
-      if (s?.color.space === "rgb" && !s.spot)
+      if (!s || s.spot) continue;
+      if (s.color.space === "cmyk") {
+        const total = Math.round(inksOf(doc, s.color, tint).reduce((a, b) => a + b, 0));
+        if (total > limit)
+          out.push({
+            id: `ink:${id}`,
+            level: "warning",
+            text: `The color ${s.name} takes ${total}% ink`,
+            hint: `More than ${limit}% dries slowly on this paper and may smear. Lower some of its inks.`,
+            ...at,
+          });
+      } else if (!inGamut(profile, screenRgb(doc, s.color, tint)))
         out.push({
-          id: `rgb:${id}`,
+          id: `gamut:${id}`,
           level: "warning",
-          text: `The color ${s.name} is made for screens`,
-          hint: "It will be turned into printing inks and may look duller. Use a CMYK color to be sure.",
+          text: `The color ${s.name} cannot be printed as it looks`,
+          hint: "It will look duller. Open it under Colors to use the closest printable color.",
           ...at,
         });
     }
+  }
   return out.sort((a, b) => Number(a.level === "warning") - Number(b.level === "warning"));
 };

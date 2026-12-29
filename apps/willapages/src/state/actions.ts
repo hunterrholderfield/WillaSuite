@@ -22,6 +22,7 @@ import type {
   Asset,
   CharProps,
   CharStyle,
+  CustomProfile,
   Doc,
   Id,
   Item,
@@ -29,6 +30,7 @@ import type {
   Para,
   ParaProps,
   ParaStyle,
+  ProfileId,
   Pt,
   Rect,
   Run,
@@ -793,8 +795,20 @@ export const addGuide = (page: Id, axis: "x" | "y", pos: number) =>
 
 /* ---------- document ---------- */
 
-export const setSetup = (setup: Partial<Setup>) =>
-  edit((d) => ({ ...d, setup: { ...d.setup, ...setup } }));
+/** Changes what the document is printed on. The inks of its colors stay as they are. */
+export const setProfile = (profile: ProfileId | null, custom?: CustomProfile) =>
+  edit((d) => ({
+    ...d,
+    setup: { ...d.setup, profile },
+    customProfile: custom ?? d.customProfile,
+  }));
+
+export const setSetup = (setup: Partial<Setup>, customProfile?: CustomProfile | null) =>
+  edit((d) => ({
+    ...d,
+    setup: { ...d.setup, ...setup },
+    customProfile: customProfile === undefined ? d.customProfile : customProfile,
+  }));
 
 export const patchLayer = (id: Id, props: Partial<Doc["layers"][number]>) =>
   edit((d) => ({ ...d, layers: d.layers.map((l) => (l.id === id ? { ...l, ...props } : l)) }));

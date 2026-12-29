@@ -1,5 +1,6 @@
 import { Button, IconButton } from "@willasuite/ui";
 import { useEffect, useRef, useState } from "react";
+import { loadProfile } from "../color/profiles";
 import { templates } from "../io/templates";
 import { storyLength } from "../model/story";
 import type { Doc, Page } from "../model/types";
@@ -30,12 +31,18 @@ const HEIGHT = 168,
 /** The first pages of a template, drawn the same way as on the canvas. */
 const Preview = ({ t }: { t: Template }) => {
   const ref = useRef<HTMLCanvasElement>(null),
-    rev = useStore((s) => s.fontsRev);
+    rev = useStore((s) => s.fontsRev),
+    colors = useStore((s) => s.colorRev);
   useEffect(() => {
     let off = false;
     const paint = async () => {
       const doc = docOf(t);
-      await Promise.all([ensureFonts(doc), whenImagesReady(doc)]);
+      await Promise.all([
+        ensureFonts(doc),
+        whenImagesReady(doc),
+        // Without its profile a page shows in plain colors.
+        loadProfile(doc).catch(() => {}),
+      ]);
       const el = ref.current,
         ctx = el?.getContext("2d");
       if (off || !el || !ctx) return;
@@ -86,14 +93,14 @@ const Preview = ({ t }: { t: Template }) => {
       off = true;
       clearTimeout(timer);
     };
-  }, [t, rev]);
+  }, [t, rev, colors]);
   return <canvas ref={ref} style={{ width: WIDTH, height: HEIGHT }} />;
 };
 
 const use = async (t: Template) => {
   if (!(await confirmDiscard())) return;
   // Made again, so that every document has ids of its own.
-  newFile(t.make(), t.name);
+  await newFile(t.make(), t.name);
   setLocal({ start: false });
 };
 

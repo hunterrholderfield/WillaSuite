@@ -1,9 +1,12 @@
-import { PDFDocument, PDFName, type PDFRawStream } from "pdf-lib";
+import { decodePDFRawStream, PDFDocument, PDFName, type PDFRawStream } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { encodeCmykJpeg } from "../src/color/cmykJpeg";
+import { inksToRgb, type Profile } from "../src/color/icc";
+import { loadProfile } from "../src/color/profiles";
 import { deserialize, serialize } from "../src/io/document";
 import { exportPdf, type PdfOptions } from "../src/io/pdf";
-import { readJpeg } from "../src/io/pdfImages";
+import { grayInks, readJpeg } from "../src/io/pdfImages";
 import { withDpi } from "../src/io/png";
 import { preflight } from "../src/io/preflight";
 import { templates } from "../src/io/templates";
@@ -14,9 +17,11 @@ import { paraText, storyText } from "../src/model/story";
 import type { Asset, Doc, Item, Para, Story } from "../src/model/types";
 import { get, loadDoc } from "../src/state/store";
 import { ensureFonts } from "../src/text/fonts";
+import { useDiskProfiles } from "./colorFiles";
 import { useDiskFonts } from "./textFonts";
 
 beforeAll(useDiskFonts);
+beforeAll(useDiskProfiles);
 
 const put = (doc: Doc, page: number, item: Item, ...stories: Story[]) => {
   doc.pages[page].items.push(item);
@@ -32,11 +37,13 @@ const text = (doc: Doc, page: number, paras: Para[], box = { x: 60, y: 60, w: 30
 const JPEG = new Uint8Array([
   0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 30, 0, 40, 1, 1, 0x11, 0, 0xff, 0xd9,
 ]);
+const dataUrl = (b: Uint8Array) => `data:image/jpeg;base64,${btoa(String.fromCharCode(...b))}`;
+const WHITE = { swatch: "paper", tint: 100 };
 const jpeg = (): Asset => ({
   id: "photo",
   name: "Photo.jpg",
   mime: "image/jpeg",
-  data: `data:image/jpeg;base64,${btoa(String.fromCharCode(...JPEG))}`,
+  data: dataUrl(JPEG),
   w: 40,
   h: 30,
 });
@@ -47,6 +54,7 @@ const OPTIONS: PdfOptions = {
   bleed: false,
   marks: false,
   color: "cmyk",
+  standard: null,
   imageDpi: null,
   title: "Test (one)",
   bookmarks: true,
@@ -94,15 +102,77 @@ describe("PDF", () => {
   });
 
   it("puts a picture in once and leaves its data alone", async () => {
-    const doc = newDoc({}, 2);
-    const asset = jpeg();
-    doc.assets[asset.id] = asset;
-    for (const p of [0, 1, 1])
-      put(doc, p, newImage(doc.layers[0].id, { x: 0, y: 0, w: 80, h: 60 }, asset));
-    const { file } = await pdfOf(doc);
-    const images = streams(file, "Image");
-    expect(images).toHaveLength(1);
-    expect(images[0].contents).toEqual(JPEG);
+    const photo = (bytes: Uint8Array) => {
+      const doc = newDoc({}, 2);
+      const asset = { ...jpeg(), data: dataUrl(bytes) };
+      doc.assets[asset.id] = asset;
+      for (const p of [0, 1, 1])
+        put(doc, p, newImage(doc.layers[0].id, { x: 0, y: 0, w: 80, h: 60 }, asset));
+      return doc;
+    };
+    const screen = streams((await pdfOf(photo(JPEG), { color: "rgb" })).file, "Image");
+    expect(screen).toHaveLength(1);
+    expect(screen[0].contents).toEqual(JPEG);
+    // Inks go to print as they are, but without the profile that tells how they look elsewhere.
+    const inks = encodeCmykJpeg(new Uint8Array(40 * 30 * 4).fill(90), 40, 30, 90);
+    const noted = new Uint8Array([
+      ...inks.subarray(0, 2),
+      ...[0xff, 0xe2, 0, 16, ...new TextEncoder().encode("ICC_PROFILE\0"), 1, 1],
+      ...inks.subarray(2),
+    ]);
+    const print = streams((await pdfOf(photo(noted))).file, "Image");
+    expect(print).toHaveLength(1);
+    expect(print[0].contents).toEqual(inks);
+    expect(print[0].dict.get(PDFName.of("ColorSpace"))).toBe(PDFName.of("DeviceCMYK"));
+  });
+
+  it("follows PDF/X-4 for print", async () => {
+    const doc = newDoc({ bleed: 9 }, 1);
+    doc.swatches = [
+      ...doc.swatches,
+      { id: "red", name: "Red", color: { space: "rgb", r: 200, g: 30, b: 30 }, spot: false },
+    ];
+    const box = { x: 10, y: 10, w: 50, h: 50 };
+    put(doc, 0, { ...newShape(doc.layers[0].id, box), fill: { swatch: "red", tint: 100 } });
+    text(doc, 0, [
+      { ...para(), runs: [{ text: "link", style: null, over: { link: "https://a.example" } }] },
+      { ...para(), runs: [{ text: "white", style: null, over: { color: WHITE } }] },
+    ]);
+    const opts: Partial<PdfOptions> = { standard: "x4", bleed: true, marks: true, title: "A & B" };
+    const bytes = await exportPdf(doc, { ...OPTIONS, ...opts });
+    expect(new TextDecoder("latin1").decode(bytes.subarray(0, 8))).toBe("%PDF-1.6");
+    const file = await PDFDocument.load(bytes, { updateMetadata: false });
+    const { context, catalog } = file;
+    const all = context.enumerateIndirectObjects().map(([, o]) => o);
+    const everything = all.map(String).join("\n");
+    expect(everything).toMatch(/\/S \/GTS_PDFX\n\/OutputConditionIdentifier \(FOGRA39\)/);
+    expect(everything).not.toMatch(/DeviceRGB|\/Annot|\/URI|ICCBased/);
+    expect(context.trailerInfo.ID?.toString()).toMatch(/^\[ <\w{32}> <\w{32}> \]$/);
+    const xmp = new TextDecoder().decode(
+      (catalog.lookup(PDFName.of("Metadata")) as PDFRawStream).contents,
+    );
+    expect(xmp).toContain("<pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion>");
+    expect(xmp).toContain("A &#38; B");
+    // Black text goes on top of what is under it, white text never does.
+    const page = file.getPage(0).node.Contents() as PDFRawStream;
+    const ops = new TextDecoder("latin1").decode(decodePDFRawStream(page).decode());
+    const states = ops.match(/\/GS\d+ gs|0 0 0 [01] k(?=\n)|\] TJ/g);
+    expect(states?.slice(0, 6)).toEqual([
+      "0 0 0 1 k",
+      "/GS0 gs",
+      "] TJ",
+      "0 0 0 0 k",
+      "/GS1 gs",
+      "] TJ",
+    ]);
+    expect(everything).toMatch(/\/OP true\n\/op true\n\/OPM 1/);
+  });
+
+  it("shows gray in black ink as light as on screen", async () => {
+    const profile = (await loadProfile(newDoc())) as Profile;
+    const table = grayInks(profile);
+    expect([table[0], table[255]]).toEqual([255, 0]);
+    expect(inksToRgb(profile, [0, 0, 0, table[128] / 2.55])[0]).toBeCloseTo(128, -1);
   });
 
   it("keeps inks, and gives spot colors a plate of their own", async () => {

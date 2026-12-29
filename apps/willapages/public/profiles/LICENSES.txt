@@ -1,0 +1,13 @@
+The color profiles in this folder come from the colord project, https://github.com/hughsie/colord
+Copyright 2012 Richard Hughes. Released under CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+
+File               Name in colord
+coated-eu.icc      FOGRA39L_coated
+uncoated-eu.icc    FOGRA47L_uncoated
+coated-us.icc      GRACoL_TR006_coated
+magazine-us.icc    SWOP_TR003_coated_3
+news.icc           IFRA26S_2004_newsprint
+
+coated-us.icc is based on the characterization data in CGATS TR 006, and magazine-us.icc on the data in
+CGATS TR 003. Copyright 2007 NPES The Association for Suppliers of Printing, Publishing and Converting
+Technologies. Profiles based on these data may be distributed with no further permissions from CGATS.

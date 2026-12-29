@@ -1085,6 +1085,32 @@ aside .w-button[aria-pressed="true"] {
   border: 1px solid var(--w-ink-soft);
   border-radius: 7px;
 }
+.unprintable {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+}
+.unprintable .icon {
+  color: var(--w-danger);
+}
+.unprintable p {
+  margin: 0;
+}
+.unprintable i {
+  display: inline-block;
+  width: 26px;
+  height: 13px;
+  border: 1px solid var(--w-ink-soft);
+  border-radius: 4px;
+  vertical-align: -2px;
+}
+.unprintable .w-button {
+  grid-column: 2;
+  justify-self: start;
+}
 .channels {
   display: grid;
   gap: 5px;

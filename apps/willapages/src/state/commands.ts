@@ -128,13 +128,15 @@ const c = (
   checked?: Command["checked"],
 ): Command => ({ id, label, key, run, enabled, checked });
 const toggle = (
-  id: "snap" | "rulers" | "guides" | "baselineGrid",
+  id: "snap" | "rulers" | "guides" | "baselineGrid" | "proof",
   label: string,
   key: string | undefined,
+  enabled?: Command["enabled"],
 ): Command => ({
   id,
   label,
   key,
+  enabled,
   run: () => set({ [id]: !get()[id] }),
   checked: (s) => s[id],
 });
@@ -503,6 +505,7 @@ export const MENUS: { title: string; items: (Command | "-")[] }[] = [
         undefined,
         (s) => !s.guides,
       ),
+      toggle("proof", "Print colors", "mod+alt+y", (s) => !!s.doc.setup.profile),
       toggle("rulers", "Rulers", "mod+r"),
       toggle("baselineGrid", "Baseline grid", "mod+alt+'"),
       toggle("snap", "Snap to guides and items", "mod+;"),

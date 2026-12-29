@@ -1,6 +1,12 @@
 import type { PDFContext, PDFRef } from "pdf-lib";
-import type { Asset } from "../model/types";
+import { encodeCmykJpeg } from "../color/cmykJpeg";
+import { drawingInks, drawingSource } from "../color/drawing";
+import { bleed } from "../color/flats";
+import { convertPixels, type Profile } from "../color/icc";
+import { convertPhoto } from "../color/photo";
+import type { Asset, Doc } from "../model/types";
 import { deflate } from "./pdfStreams";
+import { iccSpace, screenProfile, toLinear } from "./pdfx";
 
 /* ---------- JPEG ---------- */
 
@@ -105,12 +111,12 @@ export const dataBytes = (url: string): Uint8Array<ArrayBuffer> => {
 const MAX_SIDE = 12000,
   MAX_AREA = 80e6;
 
-const decode = (asset: Asset): Promise<HTMLImageElement> =>
+const decode = (source: string, name: string): Promise<HTMLImageElement> =>
   new Promise((done, fail) => {
     const img = new Image();
     img.onload = () => done(img);
-    img.onerror = () => fail(new Error(`The picture “${asset.name}” could not be read.`));
-    img.src = asset.data;
+    img.onerror = () => fail(new Error(`The picture “${name}” could not be read.`));
+    img.src = source;
   });
 
 const draw = (img: HTMLImageElement, w: number, h: number) => {
@@ -131,36 +137,110 @@ const draw = (img: HTMLImageElement, w: number, h: number) => {
   while (fw > w * 2 && fh > h * 2) {
     fw = Math.ceil(fw / 2);
     fh = Math.ceil(fh / 2);
-    from = paint(fw, fh).canvas;
+    const next = paint(fw, fh).canvas;
+    if (from instanceof HTMLCanvasElement) from.width = 0;
+    from = next;
   }
   return paint(w, h);
 };
 
 export interface PdfImageOptions {
-  color: "cmyk" | "rgb";
+  doc: Doc;
+  /** Turns everything into inks. Null keeps the colors of the screen. */
+  profile: Profile | null;
   dpi: number | null;
 }
 
-const embedJpeg = async (ctx: PDFContext, bytes: Uint8Array, jpeg: Jpeg): Promise<PDFRef> => {
-  const device = { 1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK" }[jpeg.channels] as string;
-  const space = jpeg.icc
-    ? [
-        "ICCBased",
-        ctx.register(await deflate(ctx, jpeg.icc, { N: jpeg.channels, Alternate: device })),
-      ]
-    : device;
+const QUALITY = 92;
+
+/** A JPEG without its notes: a print shop's check trips over color profiles inside of pictures. */
+export const bareJpeg = (b: Uint8Array): Uint8Array => {
+  const keep: Uint8Array[] = [b.subarray(0, 2)];
+  let at = 2;
+  while (at + 4 <= b.length && b[at] === 0xff) {
+    const mark = b[at + 1];
+    if (mark === 0xff) {
+      at++;
+      continue;
+    }
+    if (mark === 0xda) break;
+    const end = at + 2 + ((b[at + 2] << 8) | b[at + 3]);
+    // The Adobe note says how the inks are stored, so it stays.
+    if (!((mark >= 0xe1 && mark <= 0xef && mark !== 0xee) || mark === 0xfe))
+      keep.push(b.subarray(at, end));
+    at = end;
+  }
+  keep.push(b.subarray(at));
+  const out = new Uint8Array(keep.reduce((n, p) => n + p.length, 0));
+  let put = 0;
+  for (const p of keep) {
+    out.set(p, put);
+    put += p.length;
+  }
+  return out;
+};
+
+const embedJpeg = async (
+  ctx: PDFContext,
+  bytes: Uint8Array,
+  jpeg: Jpeg,
+  extra: { SMask?: PDFRef } = {},
+): Promise<PDFRef> => {
+  // Inks are always meant for the printing the file is made for. Gray would otherwise be shown
+  // lighter or darker by each viewer.
+  const icc =
+    jpeg.channels === 4 ? null : (jpeg.icc ?? (jpeg.channels === 1 ? screenProfile(1) : null));
   return ctx.register(
-    ctx.stream(bytes, {
+    ctx.stream(jpeg.channels === 4 ? bareJpeg(bytes) : bytes, {
       Type: "XObject",
       Subtype: "Image",
       Width: jpeg.w,
       Height: jpeg.h,
-      ColorSpace: space,
+      ColorSpace: icc
+        ? await iccSpace(ctx, icc, jpeg.channels)
+        : jpeg.channels === 4
+          ? "DeviceCMYK"
+          : "DeviceRGB",
       BitsPerComponent: 8,
       Filter: "DCTDecode",
       ...(jpeg.inverted ? { Decode: [1, 0, 1, 0, 1, 0, 1, 0] } : {}),
+      ...extra,
     }),
   );
+};
+
+/** The black ink for each gray of the screen, 0 to 255, so that it looks as light in print. */
+export const grayInks = (profile: Profile): Uint8Array => {
+  const light = (l: number) => (l > 8 ? ((l + 16) / 116) ** 3 : l / 903.3);
+  const inks = Array.from({ length: 256 }, (_, i) =>
+    light(profile.toLab([0, 0, 0, i / 255] as Parameters<Profile["toLab"]>[0])[0]),
+  );
+  const [white, black] = [inks[0], inks[255]];
+  let k = 255;
+  return Uint8Array.from({ length: 256 }, (_, gray) => {
+    const want = black + (white - black) * toLinear(gray / 255);
+    while (k > 0 && inks[k] < want) k--;
+    return k < 255 && inks[k] - want > want - inks[k + 1] ? k + 1 : k;
+  });
+};
+
+/** Whether a picture has so few colors that it is a drawing or a logo, which JPEG would smear. */
+const isFlat = (data: Uint8ClampedArray) => {
+  const seen = new Set<number>(),
+    step = Math.max(1, Math.floor(data.length / 4 / 50000)) * 4;
+  for (let i = 0; i < data.length; i += step) {
+    if (data[i + 3]) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    if (seen.size > 1000) return false;
+  }
+  return true;
+};
+type Made = { jpeg: Uint8Array } | { inks: Uint8Array };
+/** A black and white photo stays one, so that a book with one ink does not need four. */
+const grayPhoto = (profile: Profile, data: Uint8ClampedArray, w: number, h: number): Made => {
+  const table = grayInks(profile),
+    inks = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i += 4) inks[i + 3] = table[data[i]];
+  return { jpeg: encodeCmykJpeg(inks, w, h, QUALITY) };
 };
 
 /**
@@ -171,29 +251,24 @@ export const embedAsset = async (
   ctx: PDFContext,
   asset: Asset,
   scale: number,
-  opts: PdfImageOptions,
+  { doc, profile, dpi }: PdfImageOptions,
 ): Promise<PDFRef> => {
   const vector = asset.mime === "image/svg+xml";
   const ppi = 72 / scale;
   let k = 1;
-  if (vector) k = (opts.dpi ?? 300) / ppi;
+  if (vector) k = (dpi ?? 300) / ppi;
   // A little over the limit is not worth the loss from drawing the picture again.
-  else if (opts.dpi && ppi > opts.dpi * 1.15) k = opts.dpi / ppi;
+  else if (dpi && ppi > dpi * 1.15) k = dpi / ppi;
   const bytes = asset.mime === "image/jpeg" ? dataBytes(asset.data) : null;
   const jpeg = bytes && readJpeg(bytes);
-  if (
-    bytes &&
-    jpeg &&
-    k === 1 &&
-    jpeg.orientation === 1 &&
-    (jpeg.channels !== 4 || opts.color === "cmyk")
-  )
+  if (bytes && jpeg && k === 1 && jpeg.orientation === 1 && (jpeg.channels === 4) === !!profile)
     return embedJpeg(ctx, bytes, jpeg);
 
   k = Math.min(k, MAX_SIDE / Math.max(asset.w, asset.h), Math.sqrt(MAX_AREA / (asset.w * asset.h)));
   const w = Math.max(1, Math.round(asset.w * k)),
     h = Math.max(1, Math.round(asset.h * k));
-  const { canvas, ctx: c2d } = draw(await decode(asset), w, h);
+  const source = vector && !profile ? drawingSource(doc, asset) : asset.data;
+  const { canvas, ctx: c2d } = draw(await decode(source, asset.name), w, h);
   const { data } = c2d.getImageData(0, 0, w, h);
   let clear = false;
   for (let i = 3; i < data.length; i += 4)
@@ -201,49 +276,59 @@ export const embedAsset = async (
       clear = true;
       break;
     }
-  if (!clear && (asset.mime === "image/jpeg" || asset.mime === "image/webp")) {
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+  const photo = asset.mime === "image/jpeg" || asset.mime === "image/webp";
+  if (!profile && !clear && photo) {
+    const blob = await new Promise<Blob | null>((done) =>
+      canvas.toBlob(done, "image/jpeg", QUALITY / 100),
+    );
     const made = blob && new Uint8Array(await blob.arrayBuffer());
     const head = made && readJpeg(made);
     if (made && head) return embedJpeg(ctx, made, head);
   }
-  // Drawings share flat colors with the page around them, so they are turned into inks the same way
-  // as swatches. Photos stay RGB, which printers convert better than a formula can.
-  const inks = vector && opts.color === "cmyk";
-  const size = inks ? 4 : 3;
-  const color = new Uint8Array(w * h * size),
-    alpha = clear ? new Uint8Array(w * h) : null;
-  for (let i = 0, j = 0, p = 0; i < data.length; i += 4, p++) {
-    const r = data[i],
-      g = data[i + 1],
-      b = data[i + 2];
-    if (alpha) alpha[p] = data[i + 3];
-    if (inks) {
-      const max = Math.max(r, g, b);
-      if (max) {
-        color[j] = ((max - r) * 255) / max;
-        color[j + 1] = ((max - g) * 255) / max;
-        color[j + 2] = ((max - b) * 255) / max;
-      }
-      color[j + 3] = 255 - max;
-    } else {
-      color[j] = r;
-      color[j + 1] = g;
-      color[j + 2] = b;
-    }
-    j += size;
-  }
+  // Photos are large, so the memory is given back before the next step needs more.
   canvas.width = 0;
-  const mask = alpha && (await embedMask(ctx, alpha, w, h));
+  let mask: PDFRef | undefined;
+  if (clear) {
+    const alpha = new Uint8Array(w * h);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
+    mask = await embedMask(ctx, alpha, w, h);
+    // Viewers and JPEG would mix the black of see-through pixels into the edges. `drawingInks` does
+    // this by itself.
+    if (!(vector && profile)) bleed(data, new Uint8Array(data.buffer), w, h);
+  }
+  const extra = mask ? { SMask: mask } : {};
+  let color: Uint8Array;
+  if (profile) {
+    let made: Made;
+    if (vector) made = { inks: await drawingInks(doc, profile, data, w, h, asset) };
+    else if (!photo && isFlat(data)) made = { inks: convertPixels(profile, data) };
+    else if (jpeg?.channels === 1) made = grayPhoto(profile, data, w, h);
+    else {
+      made = await convertPhoto(profile, data, w, h, QUALITY);
+    }
+    if ("jpeg" in made) {
+      const head = readJpeg(made.jpeg);
+      if (!head) throw new Error(`The picture “${asset.name}” could not be converted for print.`);
+      return embedJpeg(ctx, made.jpeg, head, extra);
+    }
+    color = made.inks;
+  } else {
+    color = new Uint8Array(w * h * 3);
+    for (let i = 0, j = 0; i < data.length; i += 4) {
+      color[j++] = data[i];
+      color[j++] = data[i + 1];
+      color[j++] = data[i + 2];
+    }
+  }
   return ctx.register(
     await deflate(ctx, color, {
       Type: "XObject",
       Subtype: "Image",
       Width: w,
       Height: h,
-      ColorSpace: inks ? "DeviceCMYK" : "DeviceRGB",
+      ColorSpace: profile ? "DeviceCMYK" : "DeviceRGB",
       BitsPerComponent: 8,
-      ...(mask ? { SMask: mask } : {}),
+      ...extra,
     }),
   );
 };

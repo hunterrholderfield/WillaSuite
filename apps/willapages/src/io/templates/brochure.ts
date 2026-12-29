@@ -22,12 +22,12 @@ export const brochure = (): Doc => {
     },
     2,
     palette({
-      crust: ["Crust", "#6b3f24"],
-      butter: ["Butter", "#e9c46a"],
-      sage: ["Sage", "#5f7d64"],
-      flour: ["Flour", "#fbf6ea"],
-      jam: ["Jam", "#a8352c"],
-      rye: ["Rye", "#33241c"],
+      crust: ["Crust", "#6b3f24", [0, 56, 70, 69]],
+      butter: ["Butter", "#e9c46a", [10, 23, 67, 0]],
+      sage: ["Sage", "#5f7d64", [71, 44, 68, 0]],
+      flour: ["Flour", "#fbf6ea", [0, 4, 10, 0]],
+      jam: ["Jam", "#a8352c", [0, 86, 74, 37]],
+      rye: ["Rye", "#33241c", [0, 0, 0, 100]],
     }),
     [
       style(
