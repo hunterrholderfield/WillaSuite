@@ -38,7 +38,7 @@ The hub finds and launches an app without any changes to the hub when the app fo
 5. **Opening files.** Files to open arrive as plain command line arguments, each an absolute path.
 6. **One window.** Use `tauri-plugin-single-instance`. The hub starts the executable again when the app is already open, and the running copy should come forward and open any files it is given.
 7. **Recent files.** Call `suite_core::recents::record("willashop", &path)` whenever a file is opened or saved. It then shows up in the hub.
-8. **Installers.** Add the folder name to the `app` list in `.github/workflows/installers.yml`.
+8. **Installers.** Nothing to add: the Installers workflow finds every app with a `src-tauri/tauri.conf.json`. A pull request builds only the apps whose desktop side it changes, or all of them when it changes shared desktop code. To build them all, start the workflow by hand.
 
 To try an app from the hub, build it once with `pnpm tauri build --debug --no-bundle` in its folder, then run `pnpm hub`.
 
