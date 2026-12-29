@@ -6,9 +6,9 @@ import { edit, get, set, setCaret, toast, useStore } from "../state/store";
 import { selectionRects } from "../text/caret";
 import { layoutStory } from "../text/layout";
 import { Check } from "./controls";
-import { findAll, type Match, replaceMatches } from "./find";
 import { Icon } from "./icons";
 import { showOnPage } from "./local";
+import { findAll, type Match, replaceMatches } from "./search";
 
 /** Selects a match and brings it into view. */
 const show = (m: Match) => {

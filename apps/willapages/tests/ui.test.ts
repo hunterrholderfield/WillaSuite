@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { newDoc, newText, para } from "../src/model/doc";
 import { storyText } from "../src/model/story";
-import { findAll, replaceMatches } from "../src/ui/find";
 import { parseRange } from "../src/ui/pageRange";
+import { findAll, replaceMatches } from "../src/ui/search";
 import { evaluate, show } from "../src/ui/units";
 import { zip } from "../src/ui/zip";
 
