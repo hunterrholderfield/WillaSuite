@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/reference/willa.jpg" width="220" alt="Willa, a golden retriever, sitting on a rug and looking up at the camera">
+<img src="docs/images/willa-shake.svg" width="320" alt="Animated comic of Willa, a golden retriever, sitting on a rug and holding out a paw to shake">
 
 # WillaSuite
 
@@ -46,7 +46,7 @@ If something goes wrong, please [report it on the issues page](https://github.co
 
 ## Meet Willa
 
-Willa is a golden retriever and the mascot of the suite. That's Willa in the photo at the top. In the hub and on the app icons, Willa is a cartoon, with a different design for each app.
+Willa is a golden retriever and the mascot of the suite. The comic at the top is drawn from [this photo](assets/reference/willa.jpg). In the hub and on the app icons, Willa is a cartoon, with a different design for each app.
 
 ## Working on the code
 
