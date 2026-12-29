@@ -1,0 +1,451 @@
+import { type ReactNode, type SVGProps, useId } from "react";
+import { willaCss } from "./motion";
+import { fur, type WillaVariant, type WillaVariantName, willaVariants } from "./variants";
+
+export interface WillaProps extends Omit<SVGProps<SVGSVGElement>, "children" | "ref"> {
+  /** Which app's Willa to draw. Defaults to the WillaSuite hub. */
+  variant?: WillaVariantName;
+  /** Width and height in px, or any CSS length. */
+  size?: number | string;
+  /** `true` loops, `"hover"` moves under the pointer or inside a hovered or focused `[data-willa-hover]`. */
+  animated?: boolean | "hover";
+  /** Accessible label. Without one the art is decorative and hidden from screen readers. */
+  title?: string;
+  /** Draw the app-colored badge behind Willa. Off by default, so the background is transparent. */
+  badge?: boolean;
+  /** `scene` shows Willa with the app's prop. `head` is a close-up for sizes below 64px. */
+  crop?: "scene" | "head";
+}
+
+const BADGE = "M256 0C448 0 512 64 512 256S448 512 256 512 0 448 0 256 64 0 256 0Z";
+
+export function Willa({
+  variant = "willasuite",
+  size = 256,
+  animated = false,
+  title,
+  badge = false,
+  crop = "scene",
+  className,
+  ...rest
+}: WillaProps) {
+  const id = `willa${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const v = willaVariants[variant];
+  const motion = animated === "hover" ? "willa--hover" : animated && "willa--idle";
+
+  return (
+    // biome-ignore lint/a11y/noSvgWithoutTitle: labelled below when it has a title, decorative otherwise
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 512 512"
+      width={size}
+      height={size}
+      className={["willa", motion, className].filter(Boolean).join(" ")}
+      {...(title ? { role: "img", "aria-label": title } : { "aria-hidden": true })}
+      {...rest}
+    >
+      {motion && <style>{willaCss}</style>}
+      <clipPath id={id}>
+        <path d={BADGE} />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>
+        {badge && (
+          <>
+            <path d={BADGE} fill={v.color} />
+            <circle cx="256" cy="262" r="206" fill={v.glow} />
+          </>
+        )}
+        {crop === "head" ? (
+          <g transform="translate(-71 -26) scale(1.28)">
+            <Body v={v} />
+            <Head />
+          </g>
+        ) : (
+          <Scene variant={variant} v={v} />
+        )}
+      </g>
+    </svg>
+  );
+}
+
+function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
+  const place =
+    variant === "willaeffects" ? "translate(30 -10) scale(.88)" : "translate(-2 34) scale(.92)";
+  const prop: Record<WillaVariantName, { behind?: ReactNode; front: ReactNode }> = {
+    willasuite: { front: <Wave /> },
+    willashop: { behind: <PaintStroke />, front: <Brush /> },
+    willadraw: { behind: <Curve />, front: <Pen /> },
+    willaeffects: { behind: <Keyframes />, front: <Clapper /> },
+  };
+  return (
+    <>
+      {prop[variant].behind}
+      <g transform={place}>
+        <Tail />
+        <Body v={v} />
+        <Head />
+      </g>
+      {prop[variant].front}
+    </>
+  );
+}
+
+/* ---------- Willa ---------- */
+
+function Tail() {
+  return (
+    <g className="willa-tail">
+      <path
+        d="M150 500C96 500 44 470 30 420C22 392 28 366 44 350C46 364 52 372 60 376C60 364 66 354 76 348C76 372 88 392 108 410C126 426 150 440 170 446Z"
+        fill={fur.shade}
+      />
+      <path d="M150 486C108 480 66 452 52 404C74 436 112 456 160 462Z" fill={fur.base} />
+    </g>
+  );
+}
+
+function Body({ v }: { v: WillaVariant }) {
+  return (
+    <g>
+      <path
+        d="M196 290C150 350 112 400 102 460C98 490 98 530 98 580H414C414 530 414 490 410 460C400 400 362 350 316 290Z"
+        fill={fur.shade}
+      />
+      <path
+        d="M200 290C168 364 146 410 134 456C126 500 118 540 116 580H396C394 540 386 500 378 456C366 410 344 364 312 290Z"
+        fill={fur.base}
+      />
+      {/* chest ruff */}
+      <path
+        d="M184 372C174 404 172 434 180 462C188 460 194 456 199 450C200 470 206 486 216 498C224 494 230 488 234 480C238 498 246 510 256 518C266 510 274 498 278 480C282 488 288 494 296 498C306 486 312 470 313 450C318 456 324 460 332 462C340 434 338 404 328 372Z"
+        fill={fur.cream}
+      />
+      <path d="M172 344C196 384 316 384 340 344L347 366C318 410 194 410 165 366Z" fill={v.collar} />
+      <path
+        d="M165 366C194 410 318 410 347 366L344 357C316 398 196 398 168 357Z"
+        fill={v.collarShade}
+      />
+      <g className="willa-tag">
+        <circle cx="256" cy="396" r="8" fill="none" stroke={fur.tagRim} strokeWidth="5" />
+        <ellipse cx="256" cy="424" rx="32" ry="24" fill={fur.tagRim} />
+        <ellipse cx="256" cy="423" rx="26" ry="18" fill={fur.tag} />
+        <path
+          d="M242 416L249 431L256 419L263 431L270 416"
+          fill="none"
+          stroke={fur.cream}
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    </g>
+  );
+}
+
+const EAR =
+  "M192 104C150 92 114 118 102 162C90 206 88 246 102 274C107 285 116 292 127 295C130 290 132 285 133 280C139 286 147 288 156 286C171 262 166 228 173 200C179 172 202 144 192 104Z";
+const EAR_FOLD =
+  "M173 200C166 228 171 262 156 286C147 288 139 286 133 280C142 250 142 220 153 188C161 164 180 146 189 120C194 150 179 172 173 200Z";
+
+function Ear() {
+  return (
+    <>
+      <path d={EAR} fill={fur.ear} />
+      <path d={EAR_FOLD} fill={fur.earShade} />
+    </>
+  );
+}
+
+function Eye({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${x} 204)`}>
+      <ellipse rx="23" ry="25" fill={fur.eye} />
+      {/* the pale crescent under Willa's upturned eyes */}
+      <path d="M-19 8A20 21 0 0 0 19 8A24 20 0 0 1 -19 8Z" fill={fur.cream} />
+      <circle cy="-3" r="16" fill={fur.iris} />
+      <circle cy="-4" r="11" fill={fur.eye} />
+      <circle cx="6" cy="-10" r="6.5" fill="#fff" />
+      <circle cx="-7" cy="3" r="3" fill="#fff" opacity=".7" />
+    </g>
+  );
+}
+
+function Head() {
+  return (
+    <g className="willa-head">
+      <g transform="rotate(-4 256 330)">
+        <path
+          d="M256 78C318 78 364 116 368 178C370 220 352 248 340 276C330 318 300 346 256 346C212 346 182 318 172 276C160 248 142 220 144 178C148 116 194 78 256 78Z"
+          fill={fur.base}
+        />
+        {/* pale blaze and muzzle */}
+        <path
+          d="M256 160C276 160 280 184 288 206C298 230 330 246 330 286C330 324 298 341 256 341C214 341 182 324 182 286C182 246 214 230 224 206C232 184 236 160 256 160Z"
+          fill={fur.light}
+        />
+        <path
+          d="M256 196C274 212 292 226 296 250H216C220 226 238 212 256 196Z"
+          fill={fur.bridge}
+          opacity=".55"
+        />
+        {/* mouth */}
+        <path
+          d="M228 304C232 334 280 334 284 304C274 311 264 310 256 303C248 310 238 311 228 304Z"
+          fill={fur.mouth}
+        />
+        <path d="M238 317C244 309 268 309 274 317C270 331 242 331 238 317Z" fill={fur.tongue} />
+        <path
+          d="M208 296C222 314 248 312 256 296C264 312 290 314 304 296"
+          fill="none"
+          stroke={fur.nose}
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <path d="M256 276V298" stroke={fur.nose} strokeWidth="6" />
+        <path
+          d="M256 232C282 232 298 240 298 254C298 270 276 286 256 286C236 286 214 270 214 254C214 240 230 232 256 232Z"
+          fill={fur.nose}
+        />
+        <path d="M238 243C248 239 264 239 274 243C268 250 244 250 238 243Z" fill={fur.noseShine} />
+        <g className="willa-eyes">
+          <Eye x={200} />
+          <Eye x={312} />
+        </g>
+        {/* soft, slightly worried brows */}
+        <path
+          d="M178 170C184 158 198 152 212 156"
+          fill="none"
+          stroke={fur.shade}
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+        <path
+          d="M334 170C328 158 314 152 300 156"
+          fill="none"
+          stroke={fur.shade}
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+        <g className="willa-ear-l">
+          <Ear />
+        </g>
+        <g className="willa-ear-r">
+          <g transform="matrix(-1 0 0 1 512 0)">
+            <Ear />
+          </g>
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/* ---------- paws and props ---------- */
+
+function Arm() {
+  return (
+    <path d="M372 540C366 480 372 440 384 404L446 412C450 452 450 494 458 540Z" fill={fur.base} />
+  );
+}
+
+/** Fingers wrap over whatever is drawn before it. */
+function Grip() {
+  return (
+    <g>
+      <path
+        d="M376 398C374 374 390 362 414 362C440 362 456 376 454 400C452 424 434 434 412 432C390 430 378 420 376 398Z"
+        fill={fur.light}
+      />
+      <path
+        d="M398 366V386M416 364V386M434 368V386"
+        stroke={fur.shade}
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+function Wave() {
+  return (
+    <g className="willa-wave">
+      <Arm />
+      <path
+        d="M372 396C366 372 370 350 384 346C390 334 404 332 411 340C420 330 436 334 440 346C454 350 460 372 454 396C450 422 434 432 413 432C392 432 376 422 372 396Z"
+        fill={fur.light}
+      />
+      <path
+        d="M392 398C392 384 402 378 413 378C424 378 434 384 434 398C434 410 424 414 413 414C402 414 392 410 392 398Z"
+        fill={fur.tag}
+      />
+      <circle cx="390" cy="369" r="7.5" fill={fur.tag} />
+      <circle cx="413" cy="360" r="8" fill={fur.tag} />
+      <circle cx="436" cy="369" r="7.5" fill={fur.tag} />
+    </g>
+  );
+}
+
+function PaintStroke() {
+  const arc = {
+    fill: "none",
+    strokeLinecap: "round",
+    strokeWidth: 30,
+    pathLength: 1,
+    strokeDasharray: 1,
+  } as const;
+  return (
+    <g>
+      <path
+        className="willa-trace"
+        d="M46 250C60 110 160 40 262 42C350 44 410 90 436 166"
+        stroke="#FFD25E"
+        {...arc}
+      />
+      <path
+        className="willa-trace"
+        d="M78 262C92 142 172 74 262 74C338 76 388 114 410 178"
+        stroke="#7FD6C6"
+        {...arc}
+      />
+    </g>
+  );
+}
+
+function Brush() {
+  return (
+    <g className="willa-tool">
+      <Arm />
+      <g transform="rotate(8 414 398)">
+        <rect x="405" y="278" width="18" height="196" rx="9" fill="#7A4A2B" />
+        <rect x="396" y="238" width="36" height="48" rx="5" fill="#D9DEE6" />
+        <rect x="396" y="256" width="36" height="8" fill="#A9B2C0" />
+        <path d="M394 240C391 228 391 218 395 208H433C437 218 437 228 434 240Z" fill="#7A4A2B" />
+        <path
+          d="M391 216C396 194 408 178 416 158C424 178 434 196 437 216C428 224 422 212 414 220C406 228 400 212 391 216Z"
+          fill="#FFD25E"
+        />
+      </g>
+      <Grip />
+    </g>
+  );
+}
+
+function Curve() {
+  return (
+    <g>
+      <path d="M58 262L74 92M256 44H404" stroke="#BFEBD8" strokeWidth="5" />
+      <path
+        className="willa-trace"
+        d="M58 262C74 110 130 44 256 44C360 44 414 90 428 176"
+        pathLength={1}
+        strokeDasharray={1}
+        fill="none"
+        stroke="#fff"
+        strokeWidth="12"
+        strokeLinecap="round"
+      />
+      <g fill="#fff" stroke="#14533D" strokeWidth="6">
+        <rect className="willa-key" x="42" y="246" width="32" height="32" rx="4" />
+        <rect className="willa-key" x="240" y="28" width="32" height="32" rx="4" />
+      </g>
+      <circle cx="75" cy="92" r="11" fill="#FFD25E" />
+      <circle cx="404" cy="44" r="11" fill="#FFD25E" />
+    </g>
+  );
+}
+
+function Pen() {
+  return (
+    <g className="willa-tool">
+      <Arm />
+      <g transform="rotate(8 414 398)">
+        <rect x="400" y="282" width="30" height="196" rx="13" fill="#FFD25E" />
+        <rect x="396" y="266" width="38" height="24" rx="6" fill="#23343A" />
+        <path d="M398 268C388 236 402 208 415 172C428 208 442 236 432 268Z" fill="#EDF1F5" />
+        <path d="M415 172V226" stroke="#23343A" strokeWidth="5" />
+        <circle cx="415" cy="232" r="8" fill="#23343A" />
+      </g>
+      <Grip />
+    </g>
+  );
+}
+
+function Keyframes() {
+  const keys = [
+    [52, 262, "#FFD25E"],
+    [77, 159, "#7FD6C6"],
+    [435, 159, "#F05D8E"],
+    [460, 262, "#FFD25E"],
+  ] as const;
+  return (
+    <g>
+      <path
+        className="willa-trace"
+        d="M52 262C52 -8 460 -8 460 262"
+        pathLength={1}
+        strokeDasharray={1}
+        fill="none"
+        stroke="#9FB4FF"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      {keys.map(([x, y, fill], i) => (
+        <path
+          key={x}
+          className="willa-key"
+          style={{ animationDelay: `${i * 0.15}s` }}
+          d={`M${x} ${y - 24}L${x + 24} ${y}L${x} ${y + 24}L${x - 24} ${y}Z`}
+          fill={fill}
+        />
+      ))}
+    </g>
+  );
+}
+
+function Clapper() {
+  return (
+    <g transform="translate(0 30)">
+      <rect x="138" y="394" width="236" height="140" rx="12" fill="#1D2233" />
+      <path d="M160 444H352M160 474H352" stroke="#59617D" strokeWidth="6" strokeLinecap="round" />
+      <Bar y={394} />
+      <g className="willa-clap">
+        <g transform="rotate(-10 150 398)">
+          <Bar y={362} />
+        </g>
+      </g>
+      <Paw x={138} />
+      <Paw x={374} />
+    </g>
+  );
+}
+
+function Bar({ y }: { y: number }) {
+  return (
+    <g>
+      <rect x="138" y={y} width="236" height="32" rx="8" fill="#1D2233" />
+      {[160, 214, 268, 322].map((x) => (
+        <path
+          key={x}
+          d={`M${x} ${y + 32}L${x + 16} ${y}H${x + 40}L${x + 24} ${y + 32}Z`}
+          fill="#fff"
+        />
+      ))}
+    </g>
+  );
+}
+
+function Paw({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${x} 470)`}>
+      <path
+        d="M-40 4C-40 -22 -22 -34 0 -34C22 -34 40 -22 40 4C40 24 34 60 34 60H-34C-34 60 -40 24 -40 4Z"
+        fill={fur.light}
+      />
+      <path
+        d="M-15 -26V-6M0 -28V-6M15 -26V-6"
+        stroke={fur.shade}
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
