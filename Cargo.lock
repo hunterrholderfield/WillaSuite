@@ -4325,6 +4325,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "willaeffects"
+version = "0.1.0"
+dependencies = [
+ "suite-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-single-instance",
+]
+
+[[package]]
 name = "willashop"
 version = "0.1.0"
 dependencies = [
