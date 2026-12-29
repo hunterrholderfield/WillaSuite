@@ -5,7 +5,7 @@
     "summary": "Edit and retouch photos",
     "color": "#E5573F",
     "stage": "building",
-    "opens": ["willashop", "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif"]
+    "opens": ["willashop", "psd", "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif"]
   },
   {
     "id": "willadraw",

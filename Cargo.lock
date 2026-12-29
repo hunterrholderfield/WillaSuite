@@ -4313,6 +4313,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "willashop"
+version = "0.1.0"
+dependencies = [
+ "suite-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+]
+
+[[package]]
 name = "willasound"
 version = "0.1.0"
 dependencies = [
