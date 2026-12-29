@@ -1,3 +1,5 @@
+import type { WillaVariantName } from "./variants";
+
 /**
  * All motion is CSS inside the SVG, so the same art moves in React and in a
  * plain <img src="….svg">. Every keyframe starts and ends at the resting pose,
@@ -39,3 +41,12 @@ ${on("key")}{animation:willa-key 3s ease-in-out infinite;transform-box:fill-box;
 @keyframes willa-snip-r{0%,40%,60%,100%{transform:none}50%{transform:rotate(14deg)}}
 @keyframes willa-key{0%,55%,85%,100%{transform:none}65%{transform:scale(1.45)}}
 `.trim();
+
+/** Motion only one app needs. Kept apart so it never changes the other apps' SVGs. */
+export const willaVariantCss: Partial<Record<WillaVariantName, string>> = {
+  willasound: `
+@media (prefers-reduced-motion:no-preference){
+${on("level")}{animation:willa-level 1.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+}
+@keyframes willa-level{0%,100%{transform:none}25%{transform:scaleY(.6)}50%{transform:scaleY(1.15)}75%{transform:scaleY(.75)}}`,
+};
