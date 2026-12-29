@@ -1,2 +1,7 @@
+export {
+  type WillaVariant,
+  type WillaVariantName,
+  willaVariantNames,
+  willaVariants,
+} from "./variants";
 export { Willa, type WillaProps } from "./Willa";
-export { willaVariantNames, willaVariants, type WillaVariant, type WillaVariantName } from "./variants";

@@ -2,12 +2,12 @@
 
 Willa, the WillaSuite mascot. One React component draws every version, and the SVGs and app icons in `assets/` are generated from it.
 
-| Variant | Color | Willa has |
-| --- | --- | --- |
-| `willasuite` | plum | a waving paw |
-| `willashop` | coral | a paintbrush and paint strokes |
-| `willadraw` | green | a pen and a curve with handles |
-| `willaeffects` | blue | a clapperboard and keyframes |
+| Variant        | Color | Willa has                      |
+| -------------- | ----- | ------------------------------ |
+| `willasuite`   | plum  | a waving paw                   |
+| `willashop`    | coral | a paintbrush and paint strokes |
+| `willadraw`    | green | a pen and a curve with handles |
+| `willaeffects` | blue  | a clapperboard and keyframes   |
 
 ## In React
 
@@ -23,14 +23,14 @@ import { Willa } from "@willasuite/mascot";
 </button>
 ```
 
-| Prop | Default | |
-| --- | --- | --- |
-| `variant` | `"willasuite"` | which app's Willa |
-| `size` | `256` | px, or any CSS length |
-| `animated` | `false` | `true` loops, `"hover"` moves on hover |
-| `title` | none | accessible label, decorative without one |
-| `badge` | `false` | colored badge, otherwise transparent |
-| `crop` | `"scene"` | `"head"` is a close-up for sizes below 64px |
+| Prop       | Default        |                                             |
+| ---------- | -------------- | ------------------------------------------- |
+| `variant`  | `"willasuite"` | which app's Willa                           |
+| `size`     | `256`          | px, or any CSS length                       |
+| `animated` | `false`        | `true` loops, `"hover"` moves on hover      |
+| `title`    | none           | accessible label, decorative without one    |
+| `badge`    | `false`        | colored badge, otherwise transparent        |
+| `crop`     | `"scene"`      | `"head"` is a close-up for sizes below 64px |
 
 `willaVariants` exports each app's colors. Animation stops for people who prefer reduced motion. The animation is CSS in a `<style>` element inside the SVG, so a Tauri content security policy needs `style-src 'unsafe-inline'`.
 

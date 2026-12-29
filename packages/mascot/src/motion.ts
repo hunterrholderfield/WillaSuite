@@ -4,7 +4,11 @@
  * which keeps the static artwork and the first frame identical.
  */
 const on = (part: string) =>
-  [`.willa--idle .willa-${part}`, `.willa--hover:hover .willa-${part}`, `[data-willa-hover]:is(:hover,:focus-visible) .willa--hover .willa-${part}`].join(",");
+  [
+    `.willa--idle .willa-${part}`,
+    `.willa--hover:hover .willa-${part}`,
+    `[data-willa-hover]:is(:hover,:focus-visible) .willa--hover .willa-${part}`,
+  ].join(",");
 
 export const willaCss = `
 @media (prefers-reduced-motion:no-preference){

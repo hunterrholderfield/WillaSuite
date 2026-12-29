@@ -4,14 +4,16 @@ import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Willa, willaVariantNames, type WillaProps } from "../src/index";
+import { Willa, type WillaProps, willaVariantNames } from "../src/index";
 import { encodeIcns, encodeIco } from "./icon-formats";
 
 const out = fileURLToPath(new URL("../assets/", import.meta.url));
 rmSync(out, { recursive: true, force: true });
 
-const svg = (props: WillaProps) => renderToStaticMarkup(createElement(Willa, { size: 512, badge: true, ...props }));
-const raster = (markup: string, px: number) => new Resvg(markup, { fitTo: { mode: "width", value: px } }).render();
+const svg = (props: WillaProps) =>
+  renderToStaticMarkup(createElement(Willa, { size: 512, badge: true, ...props }));
+const raster = (markup: string, px: number) =>
+  new Resvg(markup, { fitTo: { mode: "width", value: px } }).render();
 
 for (const variant of willaVariantNames) {
   const icons = `${out}icons/${variant}`;
@@ -30,9 +32,20 @@ for (const variant of willaVariantNames) {
   const mac = (px: number) => art(px).replace('viewBox="0 0 512 512"', 'viewBox="-62 -62 636 636"');
 
   // File names match the default `bundle.icon` list in tauri.conf.json.
-  for (const [name, px] of [["32x32", 32], ["128x128", 128], ["128x128@2x", 256], ["icon", 1024]] as const) {
+  for (const [name, px] of [
+    ["32x32", 32],
+    ["128x128", 128],
+    ["128x128@2x", 256],
+    ["icon", 1024],
+  ] as const) {
     writeFileSync(`${icons}/${name}.png`, raster(art(px), px).asPng());
   }
-  writeFileSync(`${icons}/icon.ico`, encodeIco([32, 16, 24, 48, 64, 256].map((px) => raster(art(px), px))));
-  writeFileSync(`${icons}/icon.icns`, encodeIcns((px) => raster(mac(px), px).asPng()));
+  writeFileSync(
+    `${icons}/icon.ico`,
+    encodeIco([32, 16, 24, 48, 64, 256].map((px) => raster(art(px), px))),
+  );
+  writeFileSync(
+    `${icons}/icon.icns`,
+    encodeIcns((px) => raster(mac(px), px).asPng()),
+  );
 }

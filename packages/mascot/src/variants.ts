@@ -13,10 +13,34 @@ export interface WillaVariant {
 }
 
 export const willaVariants: Record<WillaVariantName, WillaVariant> = {
-  willasuite: { name: "WillaSuite", color: "#4A2B5C", glow: "#64407A", collar: "#2FB5A8", collarShade: "#1F8C82" },
-  willashop: { name: "WillaShop", color: "#E5573F", glow: "#F2745D", collar: "#2B6CB8", collarShade: "#1F5290" },
-  willadraw: { name: "WillaDraw", color: "#2F9468", glow: "#43AC7E", collar: "#E2503F", collarShade: "#B63B2D" },
-  willaeffects: { name: "WillaEffects", color: "#3B78D8", glow: "#5A92EA", collar: "#F05D8E", collarShade: "#C53F6D" },
+  willasuite: {
+    name: "WillaSuite",
+    color: "#4A2B5C",
+    glow: "#64407A",
+    collar: "#2FB5A8",
+    collarShade: "#1F8C82",
+  },
+  willashop: {
+    name: "WillaShop",
+    color: "#E5573F",
+    glow: "#F2745D",
+    collar: "#2B6CB8",
+    collarShade: "#1F5290",
+  },
+  willadraw: {
+    name: "WillaDraw",
+    color: "#2F9468",
+    glow: "#43AC7E",
+    collar: "#E2503F",
+    collarShade: "#B63B2D",
+  },
+  willaeffects: {
+    name: "WillaEffects",
+    color: "#3B78D8",
+    glow: "#5A92EA",
+    collar: "#F05D8E",
+    collarShade: "#C53F6D",
+  },
 };
 
 export const willaVariantNames = Object.keys(willaVariants) as WillaVariantName[];

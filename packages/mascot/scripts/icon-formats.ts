@@ -46,7 +46,16 @@ function bmp({ width, height, pixels }: RenderedImage): Buffer {
 
 /** macOS .icns, all layers PNG. */
 export function encodeIcns(png: (px: number) => Buffer): Buffer {
-  const types = [["ic11", 32], ["ic12", 64], ["ic07", 128], ["ic13", 256], ["ic08", 256], ["ic14", 512], ["ic09", 512], ["ic10", 1024]] as const;
+  const types = [
+    ["ic11", 32],
+    ["ic12", 64],
+    ["ic07", 128],
+    ["ic13", 256],
+    ["ic08", 256],
+    ["ic14", 512],
+    ["ic09", 512],
+    ["ic10", 1024],
+  ] as const;
   const chunks = types.map(([type, px]) => chunk(type, png(px)));
   return chunk("icns", Buffer.concat(chunks));
 }

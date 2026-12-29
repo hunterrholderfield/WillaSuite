@@ -7,7 +7,12 @@ import { Willa, willaVariantNames } from "../src/index";
 const asset = (path: string) => readFileSync(new URL(`../assets/${path}`, import.meta.url));
 
 test("two Willas on one page never share a clip path id", () => {
-  const html = renderToStaticMarkup(<><Willa /><Willa /></>);
+  const html = renderToStaticMarkup(
+    <>
+      <Willa />
+      <Willa />
+    </>,
+  );
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, 2);
   assert.notEqual(ids[0], ids[1]);
@@ -23,7 +28,8 @@ test("is decorative without a title and labelled with one", () => {
 
 test("motion is opt-in and respects reduced motion", () => {
   assert.doesNotMatch(renderToStaticMarkup(<Willa />), /<style>/);
-  const css = renderToStaticMarkup(<Willa animated />).match(/<style>(.*)<\/style>/s)![1];
+  const css = renderToStaticMarkup(<Willa animated />).match(/<style>(.*)<\/style>/s)?.[1] ?? "";
+  assert.match(css, /animation:/);
   assert.doesNotMatch(css, /&(gt|lt|quot|amp|#)/, "React must not escape the CSS");
   assert.ok(css.indexOf("prefers-reduced-motion:no-preference") < css.indexOf("animation:"));
 });
