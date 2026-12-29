@@ -5,9 +5,9 @@ import { beginGesture, cancelGesture, edit, endGesture, get, useStore } from "..
 import { seek } from "../../state/transport";
 import { cssColor, useCanvas } from "./canvas";
 import { formatTime } from "./format";
-import { ticks } from "./ruler";
 import { arrowKeys, dragSelection, edgeAt, setSelection } from "./select";
 import { snapTo } from "./snap";
+import { ticks } from "./ticks";
 import { cursorOf, lengthOf, selectionOf, useAxisWheel, type Where, zoomOf } from "./zoom";
 
 /** The time scale over a view. Click to move the cursor, drag to select. */

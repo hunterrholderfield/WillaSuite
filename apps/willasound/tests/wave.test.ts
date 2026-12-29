@@ -4,8 +4,8 @@ import { newClip, newProject, type Sound, soundById } from "../src/model/types";
 import { edit, get, loadProject, putSound, set, undo } from "../src/state/store";
 import * as wave from "../src/state/wave";
 import { formatTime, parseTime } from "../src/ui/time/format";
-import { ticks } from "../src/ui/time/ruler";
 import { snapTo } from "../src/ui/time/snap";
+import { ticks } from "../src/ui/time/ticks";
 import { zoomAt } from "../src/ui/time/zoom";
 import { readLevels } from "../src/ui/wave/energy";
 

@@ -4,7 +4,7 @@ import { readPeaks } from "../../model/audio";
 import { type Clip, dbToGain, fadeGain, laneValue, soundById, type Track } from "../../model/types";
 import { getRecording, getRecordStart } from "../../state/transport";
 import { cssColor } from "../time/canvas";
-import { ticks } from "../time/ruler";
+import { ticks } from "../time/ticks";
 import {
   type Box,
   clipBox,

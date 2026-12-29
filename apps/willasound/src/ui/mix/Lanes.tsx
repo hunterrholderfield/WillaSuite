@@ -26,9 +26,9 @@ import {
 import { seek } from "../../state/transport";
 import { useCanvas } from "../time/canvas";
 import { formatTime } from "../time/format";
-import { gridStep } from "../time/ruler";
 import { arrowKeys, dragSelection, positionAt, setSelection } from "../time/select";
 import { snapTo } from "../time/snap";
+import { gridStep } from "../time/ticks";
 import { pan, reveal, useAxisWheel } from "../time/zoom";
 import { drawTimeline, type Overlay } from "./draw";
 import {

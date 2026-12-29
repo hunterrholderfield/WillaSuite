@@ -1,6 +1,6 @@
 import type { Id, Project } from "../../model/types";
 import { get } from "../../state/store";
-import { gridStep } from "./ruler";
+import { gridStep } from "./ticks";
 
 const REACH = 8;
 

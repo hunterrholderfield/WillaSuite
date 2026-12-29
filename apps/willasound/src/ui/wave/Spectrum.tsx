@@ -4,7 +4,7 @@ import { get, set, useStore } from "../../state/store";
 import { useCanvas } from "../time/canvas";
 import { arrowKeys, dragSelection, edgeAt } from "../time/select";
 import { useAxisWheel } from "../time/zoom";
-import { drawSpectrum, hzToY, LOW_HZ, onSpectrum, yToHz } from "./spectrum";
+import { drawSpectrum, hzToY, LOW_HZ, onSpectrum, yToHz } from "./tiles";
 
 /** "850 Hz", "2.4 kHz". */
 export const hertz = (hz: number) =>
