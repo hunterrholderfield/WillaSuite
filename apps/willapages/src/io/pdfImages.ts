@@ -40,7 +40,7 @@ const orientationOf = (b: Uint8Array, at: number, end: number): number => {
   return 1;
 };
 
-/** Reads the headers of a JPEG. Null if it is not one that can be put in a PDF as it is. */
+/** Reads the headers of a JPEG. Null if it is not a whole file of a kind that a PDF can hold. */
 export const readJpeg = (b: Uint8Array): Jpeg | null => {
   if (b[0] !== 0xff || b[1] !== 0xd8) return null;
   let at = 2,
@@ -74,11 +74,14 @@ export const readJpeg = (b: Uint8Array): Jpeg | null => {
         profile.set(p, put);
         put += p.length;
       }
+      // Readers show the missing part of a file that was cut off in their own ways.
+      let whole = false;
+      for (let i = b.length - 1; i > end && !whole; i--) whole = b[i] === 0xd9 && b[i - 1] === 0xff;
       const channels = b[from + 5];
       const space = { 1: "GRAY", 3: "RGB ", 4: "CMYK" }[channels];
       const good =
         profile.length > 128 && ascii(profile, 36, 4) === "acsp" && ascii(profile, 16, 4) === space;
-      return space
+      return space && whole
         ? {
             h: (b[from + 1] << 8) | b[from + 2],
             w: (b[from + 3] << 8) | b[from + 4],
@@ -259,7 +262,12 @@ export const embedAsset = async (
   if (vector) k = (dpi ?? 300) / ppi;
   // A little over the limit is not worth the loss from drawing the picture again.
   else if (dpi && ppi > dpi * 1.15) k = dpi / ppi;
-  const bytes = asset.mime === "image/jpeg" ? dataBytes(asset.data) : null;
+  let bytes: Uint8Array | null = null;
+  try {
+    if (asset.mime === "image/jpeg") bytes = dataBytes(asset.data);
+  } catch {
+    // Decoding it below fails too, and says which picture it is.
+  }
   const jpeg = bytes && readJpeg(bytes);
   if (bytes && jpeg && k === 1 && jpeg.orientation === 1 && (jpeg.channels === 4) === !!profile)
     return embedJpeg(ctx, bytes, jpeg);

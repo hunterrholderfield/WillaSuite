@@ -378,6 +378,8 @@ it("reads JPEG headers and refuses what a PDF cannot hold", () => {
   lossless[3] = 0xc3;
   expect(readJpeg(lossless)).toBeNull();
   expect(readJpeg(JPEG.slice(0, 9))).toBeNull();
+  // Cut off before its end.
+  expect(readJpeg(JPEG.slice(0, -1))).toBeNull();
 });
 
 it("notes the resolution in a PNG", () => {
