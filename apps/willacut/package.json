@@ -1,0 +1,42 @@
+{
+  "name": "@willasuite/willacut",
+  "version": "0.1.0",
+  "description": "WillaCut, the video editing app of WillaSuite",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^6.0.0",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/playfair-display": "^6.0.0",
+    "@fontsource/bebas-neue": "^6.0.0",
+    "@fontsource/permanent-marker": "^6.0.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@willasuite/mascot": "workspace:*",
+    "@willasuite/ui": "workspace:*",
+    "immer": "^11.2.26",
+    "mediabunny": "^1.66.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
