@@ -50,7 +50,8 @@ test("applies the domain of a cube", () => {
 });
 
 test("makes very large cubes smaller", () => {
-  const lut = parseCube(`LUT_3D_SIZE 70\n${cube(70, (r, g, b) => [r, g, b])}`, "big");
+  // Black except for the last color. Writing out 343,000 different rows takes longer than reading them.
+  const lut = parseCube(`LUT_3D_SIZE 70\n${"0 0 0\n".repeat(70 ** 3 - 1)}1 1 1`, "big");
   expect(lut.size).toBe(65);
   expect([...lutBytes(lut).slice(-3)]).toEqual([255, 255, 255]);
 });
