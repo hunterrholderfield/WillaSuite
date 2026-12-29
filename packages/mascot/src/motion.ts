@@ -1,3 +1,5 @@
+import type { WillaVariantName } from "./variants";
+
 /**
  * All motion is CSS inside the SVG, so the same art moves in React and in a
  * plain <img src="….svg">. Every keyframe starts and ends at the resting pose,
@@ -22,6 +24,8 @@ ${on("wave")}{animation:willa-wave 3s ease-in-out infinite;transform-origin:420p
 ${on("tool")}{animation:willa-tool 3s ease-in-out infinite;transform-origin:420px 520px}
 ${on("trace")}{animation:willa-trace 6s ease-in-out infinite}
 ${on("clap")}{animation:willa-clap 3s linear infinite;transform-origin:150px 398px}
+${on("snip-l")}{animation:willa-snip-l 3s ease-in-out infinite;transform-origin:0 0}
+${on("snip-r")}{animation:willa-snip-r 3s ease-in-out infinite;transform-origin:0 0}
 ${on("key")}{animation:willa-key 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 }
 @keyframes willa-head{0%,100%{transform:none}25%{transform:rotate(-3deg)}50%{transform:translateY(3px)}75%{transform:rotate(4deg)}}
@@ -33,5 +37,16 @@ ${on("key")}{animation:willa-key 3s ease-in-out infinite;transform-box:fill-box;
 @keyframes willa-tool{0%,100%{transform:none}30%{transform:rotate(-6deg)}65%{transform:rotate(5deg)}}
 @keyframes willa-trace{0%,60%,100%{stroke-dashoffset:0;opacity:1}61%{stroke-dashoffset:1;opacity:0}63%{stroke-dashoffset:1;opacity:1}95%{stroke-dashoffset:0}}
 @keyframes willa-clap{0%,40%,58%,100%{transform:none}52%{transform:rotate(-14deg)}55%{transform:rotate(10deg)}}
+@keyframes willa-snip-l{0%,40%,60%,100%{transform:none}50%{transform:rotate(-14deg)}}
+@keyframes willa-snip-r{0%,40%,60%,100%{transform:none}50%{transform:rotate(14deg)}}
 @keyframes willa-key{0%,55%,85%,100%{transform:none}65%{transform:scale(1.45)}}
 `.trim();
+
+/** Motion only one app needs. Kept apart so it never changes the other apps' SVGs. */
+export const willaVariantCss: Partial<Record<WillaVariantName, string>> = {
+  willasound: `
+@media (prefers-reduced-motion:no-preference){
+${on("level")}{animation:willa-level 1.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+}
+@keyframes willa-level{0%,100%{transform:none}25%{transform:scaleY(.6)}50%{transform:scaleY(1.15)}75%{transform:scaleY(.75)}}`,
+};
