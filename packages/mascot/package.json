@@ -1,0 +1,36 @@
+{
+  "name": "@willasuite/mascot",
+  "version": "0.1.0",
+  "description": "Willa, the WillaSuite mascot: animated React component, SVGs and app icons",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./assets/*": "./assets/*"
+  },
+  "types": "./src/index.ts",
+  "files": [
+    "src",
+    "assets"
+  ],
+  "scripts": {
+    "build:assets": "tsx scripts/build-assets.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.tsx"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^7.1.2"
+  }
+}
