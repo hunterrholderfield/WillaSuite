@@ -1,0 +1,51 @@
+.t-ruler {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--w-line);
+  background: var(--w-surface);
+}
+.t-ruler canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.t-ruler canvas:focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
+/* A small pennant whose pole stands on the marker's position. */
+.t-flag,
+.t-flag-name {
+  position: absolute;
+  top: 0;
+  max-width: 150px;
+  height: 15px;
+  padding: 0 7px 0 5px;
+  border: 0;
+  border-left: 2px solid var(--w-accent);
+  border-radius: 0 7px 7px 0;
+  background: color-mix(in srgb, var(--w-accent) 24%, var(--w-surface));
+  font-size: 11px;
+  line-height: 15px;
+}
+.t-flag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+.t-flag:active {
+  cursor: grabbing;
+}
+.t-flag:focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
+.t-flag-name {
+  z-index: 1;
+  width: 130px;
+  user-select: text;
+}

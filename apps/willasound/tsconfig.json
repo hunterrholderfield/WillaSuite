@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Audio code indexes into arrays on nearly every line, always within a checked range.
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": ["src", "tests", "*.ts"]
+}

@@ -1,7 +1,9 @@
 name: Installers
 
 # Builds real installers on all three systems. Mac and Windows machines use up more
-# Actions minutes than Linux, so this runs only when the desktop side changes.
+# Actions minutes than Linux, so this runs only when the desktop side changes, and
+# only for the apps that changed (see .github/scripts/pick-apps.sh). To build every app,
+# start this workflow by hand from the Actions tab.
 on:
   workflow_dispatch:
   pull_request:
@@ -10,6 +12,7 @@ on:
       - "crates/**"
       - "Cargo.*"
       - ".github/workflows/installers.yml"
+      - ".github/scripts/pick-apps.sh"
 
 permissions:
   contents: read
@@ -19,17 +22,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      # A pull request is checked out already merged into its target, so comparing with
+      # the first parent gives exactly what the pull request changes.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: pick
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+            apps=$(.github/scripts/pick-apps.sh < "$RUNNER_TEMP/changed")
+          else
+            apps=$(.github/scripts/pick-apps.sh all)
+          fi
+          echo "Building: $apps"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: pick
+    if: needs.pick.outputs.apps != '[]'
     strategy:
       fail-fast: false
       matrix:
-        app: [hub, willashop, willadraw, willapages]
+        app: ${{ fromJSON(needs.pick.outputs.apps) }}
         os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libayatana-appindicator3-dev
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libayatana-appindicator3-dev libasound2-dev
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
