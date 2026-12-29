@@ -83,7 +83,8 @@ jobs:
         run: |
           mkdir -p target/release
           mv target/aarch64-apple-darwin/release/bundle target/release/bundle
-          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" target/release/bundle/dmg/*.dmg
+          # Opening the disk image shows the license and asks for a Y first.
+          PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" target/release/bundle/dmg/*.dmg <<< Y
           for app in "$RUNNER_TEMP"/dmg/*.app; do
             codesign --verify --deep --strict --verbose=2 "$app"
             codesign --display --verbose=2 --entitlements - "$app"
@@ -97,7 +98,7 @@ jobs:
             target/release/bundle/**/*.dmg
             target/release/bundle/**/*.deb
             target/release/bundle/**/*.rpm
-            target/release/bundle/**/*.AppImage
+            target/release/bundle/appimage/*.AppImage
             target/release/bundle/**/*.msi
             target/release/bundle/**/*-setup.exe
           if-no-files-found: error
