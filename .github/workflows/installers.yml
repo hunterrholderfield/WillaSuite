@@ -50,7 +50,9 @@ jobs:
       fail-fast: false
       matrix:
         app: ${{ fromJSON(needs.pick.outputs.apps) }}
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        # Installers are for Apple silicon Macs, but are built on Intel ones: GitHub is
+        # often short of Apple silicon machines and drops jobs that wait 15 minutes.
+        os: [ubuntu-24.04, windows-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -61,11 +63,33 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
       - run: pnpm install --frozen-lockfile
       - run: cargo test -p suite-core --locked
-      - run: pnpm tauri build
+      - if: runner.os != 'macOS'
+        run: pnpm tauri build
         working-directory: apps/${{ matrix.app }}
+      # Apple silicon refuses downloaded apps that have no signature at all. "-" signs
+      # without an Apple account; people still have to allow the app once in Settings.
+      - if: runner.os == 'macOS'
+        run: pnpm tauri build --target aarch64-apple-darwin
+        working-directory: apps/${{ matrix.app }}
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+      - name: Check the Mac signature
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p target/release
+          mv target/aarch64-apple-darwin/release/bundle target/release/bundle
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" target/release/bundle/dmg/*.dmg
+          for app in "$RUNNER_TEMP"/dmg/*.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign --display --verbose=2 --entitlements - "$app"
+            lipo "$app"/Contents/MacOS/* -verify_arch arm64
+          done
+          hdiutil detach "$RUNNER_TEMP/dmg"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.app }}-${{ runner.os }}
