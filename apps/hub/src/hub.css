@@ -1,6 +1,3 @@
-:root {
-  --tag-size: clamp(148px, 17vw, 196px);
-}
 #root {
   display: flex;
   flex-direction: column;
@@ -39,6 +36,7 @@ ul {
 /* Willa's rug: charcoal, with a diamond pattern in dashed yarn. */
 .rug {
   --collar-drop: 70px;
+  --tag-size: min(clamp(148px, 17vw, 196px), calc(var(--pitch) * 0.92));
   --collar-half: 230px;
   position: relative;
   height: calc(var(--collar-drop) + var(--tag-size) * 1.14 + 108px);
@@ -71,13 +69,13 @@ ul {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: max(var(--tag-size), 200px);
+  width: min(max(var(--tag-size), 200px), calc(var(--pitch) - 6px));
   text-align: center;
   translate: -50% 0;
 }
 .tags h2 {
   margin-top: 12px;
-  font-size: 23px;
+  font-size: min(23px, calc(var(--pitch) * 0.155));
 }
 .tags p {
   color: #d3cbd0;

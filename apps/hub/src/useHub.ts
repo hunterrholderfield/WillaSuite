@@ -136,6 +136,7 @@ export function useHub() {
     },
     clearRecents: () => run(desktop.clearRecents),
     openWebsite: () => run(desktop.openWebsite),
+    openDownloads: () => run(desktop.openDownloads),
   };
 }
 

@@ -47,6 +47,7 @@ export const savePreferences = (theme: Theme, minimizeAfterLaunch: boolean) =>
   invoke<void>("save_preferences", { theme, minimizeAfterLaunch });
 export const clearRecents = () => invoke<void>("clear_recents");
 export const openWebsite = () => invoke<void>("open_website");
+export const openDownloads = () => invoke<void>("open_downloads");
 
 export const onAppExited = (handler: (exit: { id: string; failed: boolean }) => void) =>
   listen<{ id: string; failed: boolean }>("app-exited", (event) => handler(event.payload));

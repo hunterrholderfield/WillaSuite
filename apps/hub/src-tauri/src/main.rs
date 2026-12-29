@@ -28,6 +28,7 @@ fn main() {
             commands::save_preferences,
             commands::clear_recents,
             commands::open_website,
+            commands::open_downloads,
         ])
         .run(tauri::generate_context!())
         .expect("WillaSuite could not start");

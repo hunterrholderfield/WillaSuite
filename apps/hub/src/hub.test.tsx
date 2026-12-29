@@ -76,6 +76,13 @@ test("offers to locate an app that is not installed instead of launching it", as
   expect(screen.queryByText("WillaDraw is not installed")).toBeNull();
 });
 
+test("opens the download page for an app that is not installed", async () => {
+  show();
+  await userEvent.click(await screen.findByRole("button", { name: "WillaDraw, not installed" }));
+  await userEvent.click(screen.getByText("Get WillaDraw"));
+  expect(calls).toHaveBeenCalledExactlyOnceWith("open_downloads", {});
+});
+
 test("opens a recent file in its app", async () => {
   show();
   await userEvent.click(await screen.findByRole("button", { name: /beach\.png/ }));
