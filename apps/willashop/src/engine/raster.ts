@@ -44,8 +44,21 @@ function drawResampled(target: Canvas, src: Canvas, m: Matrix) {
  * as well as the content, so tools can paint anywhere inside it.
  */
 export function bake(layer: ContentLayer, cover?: Rect): RasterLayer {
-  const { id, name, visible, opacity, blend, locked, lockAlpha, clipped, mask, style } = layer;
-  const base = { id, name, visible, opacity, blend, locked, lockAlpha, clipped, mask, style };
+  const { id, name, parent, visible, opacity, blend, locked, lockAlpha, clipped, mask, style } =
+    layer;
+  const base = {
+    id,
+    name,
+    parent,
+    visible,
+    opacity,
+    blend,
+    locked,
+    lockAlpha,
+    clipped,
+    mask,
+    style,
+  };
   const local =
     layer.kind === "raster"
       ? { x: 0, y: 0, w: layer.canvas.width, h: layer.canvas.height }
