@@ -8,6 +8,7 @@ Willa, the WillaSuite mascot. One React component draws every version, and the S
 | `willashop`    | coral | a paintbrush and paint strokes |
 | `willadraw`    | green | a pen and a curve with handles |
 | `willaeffects` | blue  | a clapperboard and keyframes   |
+| `willacut`     | pink  | scissors and a strip of film   |
 | `willasound`   | olive | headphones, a mic, level bars  |
 
 ## In React

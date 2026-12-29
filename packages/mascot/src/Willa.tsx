@@ -81,6 +81,7 @@ function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
     willashop: { behind: <PaintStroke />, front: <Brush /> },
     willadraw: { behind: <Curve />, front: <Pen /> },
     willaeffects: { behind: <Keyframes />, front: <Clapper /> },
+    willacut: { behind: <Film />, front: <Scissors /> },
     willasound: { behind: <LevelBars />, front: <Microphone /> },
   };
   return (
@@ -370,6 +371,53 @@ function Pen() {
         <path d="M398 268C388 236 402 208 415 172C428 208 442 236 432 268Z" fill="#EDF1F5" />
         <path d="M415 172V226" stroke="#23343A" strokeWidth="5" />
         <circle cx="415" cy="232" r="8" fill="#23343A" />
+      </g>
+      <Grip />
+    </g>
+  );
+}
+
+function Film() {
+  const arc = "M44 262C62 104 156 48 262 48C344 48 392 82 418 138";
+  return (
+    <g fill="none">
+      <path d={arc} stroke="#2A1830" strokeWidth="62" />
+      <path
+        d={arc}
+        stroke="#FFF3DC"
+        strokeWidth="50"
+        strokeDasharray="9 14"
+        strokeDashoffset="-8"
+      />
+      <path d={arc} stroke="#2A1830" strokeWidth="40" />
+      <path d={arc} stroke="#7FD6C6" strokeWidth="32" />
+      <path d={arc} stroke="#2A1830" strokeWidth="42" strokeDasharray="7 86" />
+    </g>
+  );
+}
+
+function Scissors() {
+  const blade = "M-9 34C-13 -20 -8 -84 4 -128C15 -84 15 -20 9 34Z";
+  const handle = "M0 30V62";
+  return (
+    <g className="willa-tool">
+      <Arm />
+      <g transform="translate(415 300) rotate(4)">
+        <g className="willa-snip-l">
+          <g transform="rotate(16)">
+            <path d={blade} fill="#D9DEE6" />
+            <path d={handle} stroke="#FFD25E" strokeWidth="18" />
+            <ellipse cy="100" rx="25" ry="34" fill="none" stroke="#FFD25E" strokeWidth="16" />
+          </g>
+        </g>
+        <g className="willa-snip-r">
+          <g transform="rotate(-16) scale(-1 1)">
+            <path d={blade} fill="#F4F6F9" />
+            <path d={handle} stroke="#FFD25E" strokeWidth="18" />
+            <ellipse cy="100" rx="25" ry="34" fill="none" stroke="#FFD25E" strokeWidth="16" />
+          </g>
+        </g>
+        <circle r="8" fill="#2A1830" />
       </g>
       <Grip />
     </g>
