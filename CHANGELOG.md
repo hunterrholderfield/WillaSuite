@@ -1,0 +1,14 @@
+# Changes
+
+The top part of the page for each release comes from here. Write for people who use the apps.
+
+## 0.1.0
+
+The first version of WillaSuite: a hub and six creative apps, free and open source, for Windows, Mac and Linux.
+
+- **WillaShop** edits and retouches photos, with layers, masks and adjustments you can change later.
+- **WillaDraw** draws logos and illustrations, and opens and exports SVG.
+- **WillaEffects** makes motion graphics, with keyframes, masks and 28 effects.
+- **WillaCut** edits video, with color correction, transitions, titles and captions.
+- **WillaSound** records, repairs and mixes audio.
+- **WillaPages** lays out pages for print and screen, and exports PDF.

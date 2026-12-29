@@ -8,19 +8,49 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-d99a4e)](LICENSE.md)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-d99a4e)
-![Status](https://img.shields.io/badge/status-planning-d99a4e)
+![Status](https://img.shields.io/badge/status-early%20version-d99a4e)
 
 </div>
 
-WillaSuite is a hub for creative apps. Open it, pick an app and start working. The apps share the Willa name, such as WillaEffects for motion graphics and visual effects, and WillaShop for image editing.
+WillaSuite is a set of free creative apps with one hub to open them from. There are apps for photos, drawings, motion graphics, video, sound and page layout. Each one is a separate download, so you only install what you need.
+
+## [Download WillaSuite](https://github.com/hunterrholderfield/willasuite/releases/latest)
+
+The download page has install steps for Windows, Mac (Apple silicon only) and Linux. Install the hub first, then whichever apps you want.
+
+![The WillaSuite hub, with the six apps hanging from a dog collar and a list of recent files below](docs/images/hub.png)
+
+## The apps
+
+| App              | What it's for                      | What it can do                                                                                                     |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **WillaShop**    | Editing and retouching photos      | Layers and masks, healing and cloning, 14 adjustments you can change later, and 15 filters. Opens and exports PSD. |
+| **WillaDraw**    | Drawing logos and illustrations    | Pen, pencil, shapes and text, gradients, layers and several boards per drawing. Opens and exports SVG.             |
+| **WillaEffects** | Creating motion graphics           | Keyframes on every property, a curve editor, masks, motion blur and 28 effects. Exports video, GIF and PNG.        |
+| **WillaCut**     | Editing video                      | Any number of tracks, color correction, 15 transitions, titles, captions and a sound mixer.                        |
+| **WillaSound**   | Recording and mixing audio         | Multitrack recording, noise and click repair, 19 live effects and automation. Exports WAV, AIFF, FLAC and MP3.     |
+| **WillaPages**   | Laying out print and digital pages | Linked text frames, styles, tables and eight templates. Exports PDF for print or screen.                           |
+
+![Screenshots of WillaShop, WillaDraw, WillaEffects, WillaCut, WillaSound and WillaPages](docs/images/apps.jpg)
+
+The video and audio formats you can open and export depend on your computer. Each app's own page lists more of what it does, and some list what is missing: [WillaShop](apps/willashop/README.md), [WillaDraw](apps/willadraw/README.md), [WillaEffects](apps/willaeffects/README.md), [WillaCut](apps/willacut/README.md), [WillaSound](apps/willasound/README.md) and [WillaPages](apps/willapages/README.md).
 
 ## Status
 
-This project is in planning. There is nothing to download or run yet.
+This is an early version, so expect bugs and keep copies of work that matters.
+
+- The installers are not signed by Microsoft or Apple yet, so Windows and macOS warn you when you open them. The download page explains what to do.
+- The apps have barely been tested on Windows and Mac.
+
+If something goes wrong, please [report it on the issues page](https://github.com/hunterrholderfield/willasuite/issues). Say which app and which system you use, and what you were doing.
 
 ## Meet Willa
 
-Willa is a golden retriever and the mascot of the suite. An animated cartoon of Willa will be the WillaSuite logo, with a different design for each app. The photo above is the reference for that artwork.
+Willa is a golden retriever and the mascot of the suite. That's Willa in the photo at the top. In the hub and on the app icons, Willa is a cartoon, with a different design for each app.
+
+## Working on the code
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, where things are and how to add an app.
 
 ## License
 
