@@ -6,6 +6,6 @@ export default defineConfig({
   clearScreen: false,
   resolve: { dedupe: ["react", "react-dom"] },
   server: { port: 1480, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
-  build: { target: "es2023", chunkSizeWarningLimit: 900 },
+  build: { target: "es2023", chunkSizeWarningLimit: 1500 },
   test: { environment: "jsdom", include: ["tests/**/*.test.ts"] },
 });

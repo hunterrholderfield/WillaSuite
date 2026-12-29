@@ -43,8 +43,8 @@
     "id": "willapages",
     "name": "WillaPages",
     "summary": "Lay out print and digital pages",
-    "color": "#B0692F",
-    "stage": "planned",
+    "color": "#1F6F78",
+    "stage": "building",
     "opens": ["willapages"]
   }
 ]

@@ -70,12 +70,15 @@ export function Willa({
 
 function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
   const place =
-    variant === "willaeffects" ? "translate(30 -10) scale(.88)" : "translate(-2 34) scale(.92)";
+    variant === "willaeffects" || variant === "willapages"
+      ? "translate(30 -10) scale(.88)"
+      : "translate(-2 34) scale(.92)";
   const prop: Record<WillaVariantName, { behind?: ReactNode; front: ReactNode }> = {
     willasuite: { front: <Wave /> },
     willashop: { behind: <PaintStroke />, front: <Brush /> },
     willadraw: { behind: <Curve />, front: <Pen /> },
     willaeffects: { behind: <Keyframes />, front: <Clapper /> },
+    willapages: { behind: <Sheets />, front: <Magazine /> },
   };
   return (
     <>
@@ -429,6 +432,72 @@ function Bar({ y }: { y: number }) {
           fill="#fff"
         />
       ))}
+    </g>
+  );
+}
+
+/** Loose pages with a layout on them. */
+function Sheets() {
+  return (
+    <g>
+      <g transform="rotate(-14 74 170)">
+        <g className="willa-key">
+          <rect x="30" y="112" width="88" height="116" rx="6" fill="#fff" />
+          <rect x="42" y="124" width="64" height="40" rx="3" fill="#F2A65A" />
+          <path
+            d="M44 178H104M44 192H104M44 206H82"
+            stroke="#9CC9CC"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
+      <g transform="rotate(14 438 170)">
+        <g className="willa-key" style={{ animationDelay: ".4s" }}>
+          <rect x="394" y="112" width="88" height="116" rx="6" fill="#fff" />
+          <path
+            d="M406 128H452M406 146H432M406 160H432M406 174H432M406 188H432M406 202H432M444 146H470M444 160H470"
+            stroke="#9CC9CC"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          <rect x="442" y="172" width="30" height="34" rx="3" fill="#E9685A" />
+        </g>
+      </g>
+    </g>
+  );
+}
+
+function Magazine() {
+  return (
+    <g>
+      <g className="willa-tool" style={{ transformOrigin: "256px 520px" }}>
+        <path d="M256 414C222 394 176 392 132 402V540H256Z" fill="#fff" />
+        <path d="M256 414C290 394 336 392 380 402V540H256Z" fill="#EAF3F3" />
+        <path d="M256 414V540" stroke="#8FB9BC" strokeWidth="5" />
+        <path d="M154 420C184 414 212 416 236 424V478C212 470 184 468 154 474Z" fill="#F2A65A" />
+        <circle cx="180" cy="438" r="9" fill="#FFF3DC" />
+        <path
+          d="M154 474V462L186 446L206 460L220 452L236 464V478C212 470 184 468 154 474Z"
+          fill="#1F6F78"
+        />
+        <path
+          d="M276 428C296 420 326 416 358 420"
+          fill="none"
+          stroke="#E9685A"
+          strokeWidth="11"
+          strokeLinecap="round"
+        />
+        <path
+          d="M276 452C286 448 298 446 308 445M276 470C286 466 298 464 308 463M276 488C286 484 298 482 308 481M326 443C338 442 348 442 358 443M326 461C338 460 348 460 358 461M326 479C338 478 348 478 358 479M154 494C184 488 212 490 236 498"
+          fill="none"
+          stroke="#7FA9AD"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+      </g>
+      <Paw x={128} />
+      <Paw x={384} />
     </g>
   );
 }

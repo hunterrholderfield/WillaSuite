@@ -1,4 +1,5 @@
-export type WillaVariantName = "willasuite" | "willashop" | "willadraw" | "willaeffects";
+export type WillaVariantName =
+  "willasuite" | "willashop" | "willadraw" | "willaeffects" | "willapages";
 
 export interface WillaVariant {
   /** Product name. */
@@ -40,6 +41,13 @@ export const willaVariants: Record<WillaVariantName, WillaVariant> = {
     glow: "#5A92EA",
     collar: "#F05D8E",
     collarShade: "#C53F6D",
+  },
+  willapages: {
+    name: "WillaPages",
+    color: "#1F6F78",
+    glow: "#358B93",
+    collar: "#E9A13B",
+    collarShade: "#BF7D22",
   },
 };
 

@@ -430,19 +430,24 @@ export const cellBox = (t: TableItem, row: number, col: number): Box => {
   const sum = (a: number[], n: number) => a.slice(0, n).reduce((x, y) => x + y, 0);
   return { x: sum(t.cols, col), y: sum(t.rows, row), w: t.cols[col], h: t.rows[row] };
 };
+const cells = new WeakMap<Doc, Map<Id, { table: TableItem; row: number; col: number }>>();
 /** The table cell a story belongs to. */
 export const cellOf = (
   doc: Doc,
   story: Id,
 ): { table: TableItem; row: number; col: number } | null => {
-  for (const s of surfaces(doc))
-    for (const table of s.items)
-      if (table.type === "table")
-        for (let row = 0; row < table.cells.length; row++) {
-          const col = table.cells[row].findIndex((c) => c.story === story);
-          if (col >= 0) return { table, row, col };
-        }
-  return null;
+  let map = cells.get(doc);
+  if (!map) {
+    map = new Map();
+    for (const s of surfaces(doc))
+      for (const table of s.items)
+        if (table.type === "table")
+          for (const [row, line] of table.cells.entries())
+            for (const [col, c] of line.entries())
+              if (!map.has(c.story)) map.set(c.story, { table, row, col });
+    cells.set(doc, map);
+  }
+  return map.get(story) ?? null;
 };
 export const containers = (doc: Doc, story: Id): Container[] => {
   const s = doc.stories[story];

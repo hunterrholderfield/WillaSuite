@@ -1,6 +1,6 @@
 [package]
-name = "willadraw"
-description = "WillaDraw, the vector illustration editor of WillaSuite."
+name = "willapages"
+description = "WillaPages, the page layout app of WillaSuite."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

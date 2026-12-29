@@ -1,17 +1,17 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "WillaDraw",
-  "identifier": "ing.anomaliz.willasuite.willadraw",
+  "productName": "WillaPages",
+  "identifier": "ing.anomaliz.willasuite.willapages",
   "build": {
     "beforeDevCommand": "pnpm dev",
-    "devUrl": "http://localhost:1440",
+    "devUrl": "http://localhost:1480",
     "beforeBuildCommand": "pnpm build",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
-        "title": "WillaDraw",
+        "title": "WillaPages",
         "width": 1360,
         "height": 860,
         "minWidth": 900,
@@ -41,10 +41,10 @@
     ],
     "fileAssociations": [
       {
-        "ext": ["willadraw"],
-        "name": "WillaDraw drawing",
+        "ext": ["willapages"],
+        "name": "WillaPages document",
         "role": "Editor",
-        "mimeType": "application/x-willadraw"
+        "mimeType": "application/x-willapages"
       }
     ]
   }

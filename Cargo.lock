@@ -4093,6 +4093,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "willapages"
+version = "0.1.0"
+dependencies = [
+ "fontdb",
+ "percent-encoding",
+ "serde",
+ "suite-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-single-instance",
+ "tempfile",
+]
+
+[[package]]
 name = "willasuite"
 version = "0.1.0"
 dependencies = [

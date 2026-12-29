@@ -82,6 +82,11 @@ export interface Line {
   /** Caret positions: `xs[i]` is the left of the character at `start + i`, and the last is the end. */
   xs: number[];
   runs: GlyphRun[];
+  /** Index of the column in the frame. */
+  column: number;
+  /** Left end and width of the space the line was given, whether it fills it or not. */
+  x: number;
+  w: number;
 }
 export interface FrameLayout {
   /** The container key: an item id, or "<table>/<row>/<column>". */
@@ -91,6 +96,8 @@ export interface FrameLayout {
   links: LinkArea[];
   /** Height the text takes, including insets. */
   height: number;
+  /** The columns, without the insets around them. */
+  columns: Rect[];
 }
 export interface StoryLayout {
   story: Id;

@@ -1,4 +1,4 @@
-//! Reading and writing drawings.
+//! Reading and writing documents.
 //!
 //! The interface can only touch files that the person chose in a dialog, or that the app
 //! was asked to open. Everything else is refused, whatever the interface asks for.
@@ -18,7 +18,7 @@ use tauri::{
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-const APP_ID: &str = "willadraw";
+const APP_ID: &str = "willapages";
 
 #[derive(Default)]
 pub struct Files {
@@ -35,7 +35,7 @@ impl Files {
         if self.allowed.lock().unwrap().contains(path) {
             Ok(())
         } else {
-            Err("WillaDraw has not been given access to that file.".into())
+            Err("WillaPages has not been given access to that file.".into())
         }
     }
 
@@ -71,7 +71,7 @@ impl Filter {
 fn text(path: &Path) -> Result<String, String> {
     path.to_str()
         .map(String::from)
-        .ok_or_else(|| "The name of that file has characters WillaDraw cannot read.".into())
+        .ok_or_else(|| "The name of that file has characters WillaPages cannot read.".into())
 }
 
 #[tauri::command(async)]
@@ -210,7 +210,7 @@ pub fn take_files(files: State<Files>) -> Vec<String> {
 pub fn confirm_discard(app: AppHandle, window: Window, text: String) -> bool {
     app.dialog()
         .message(text)
-        .title("WillaDraw")
+        .title("WillaPages")
         .parent(&window)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
@@ -247,7 +247,7 @@ mod tests {
     #[test]
     fn saving_replaces_the_file_and_leaves_no_draft() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("logo.willadraw");
+        let path = dir.path().join("logo.willapages");
         replace(&path, b"one").unwrap();
         replace(&path, b"two").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"two");
