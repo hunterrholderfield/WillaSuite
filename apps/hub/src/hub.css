@@ -1,0 +1,216 @@
+:root {
+  --tag-size: clamp(148px, 17vw, 196px);
+}
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+main {
+  flex: 1;
+  overflow: hidden auto;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 18px;
+  background: var(--w-surface);
+}
+.bar h1 {
+  margin-right: auto;
+  font-size: 22px;
+}
+.paw {
+  fill: var(--w-yarn);
+}
+.bar .paw {
+  fill: var(--w-accent);
+}
+
+/* Willa's rug: charcoal, with a diamond pattern in dashed yarn. */
+.rug {
+  --collar-drop: 70px;
+  --collar-half: 230px;
+  position: relative;
+  height: calc(var(--collar-drop) + var(--tag-size) * 1.14 + 108px);
+  overflow: hidden;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='320'%3E%3Cpath d='M0 0L220 320M220 0L0 320' fill='none' stroke='%23464449' stroke-width='15' stroke-dasharray='5 2'/%3E%3C/svg%3E")
+    center top var(--w-rug);
+  color: var(--w-yarn);
+}
+.collar {
+  position: absolute;
+  top: calc(var(--collar-drop) - var(--collar-half) * 2);
+  left: -15%;
+  width: 130%;
+  height: calc(var(--collar-half) * 2);
+  border: 34px solid #6d4286;
+  border-radius: 50%;
+  box-shadow: 0 7px 12px rgb(0 0 0 / 0.35);
+}
+.collar::after {
+  position: absolute;
+  inset: -27px;
+  border: 2px dashed #b893cc;
+  border-radius: 50%;
+  content: "";
+}
+.tags li {
+  position: absolute;
+  /* The ring loops over the lower edge of the collar. */
+  top: calc(var(--collar-drop) - var(--collar-half) * (1 - var(--rise)) - 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max(var(--tag-size), 200px);
+  text-align: center;
+  translate: -50% 0;
+}
+.tags h2 {
+  margin-top: 12px;
+  font-size: 23px;
+}
+.tags p {
+  color: #d3cbd0;
+}
+.tags .running::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #7fd6a4;
+  content: "";
+}
+.missing .w-tag-face {
+  background: color-mix(in srgb, var(--tag-color) 45%, #56545b);
+}
+
+.below {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 48px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 32px 32px;
+}
+.empty {
+  max-width: 46ch;
+  margin-top: 6px;
+  color: var(--w-ink-soft);
+}
+.recents {
+  margin: 4px -12px 0;
+}
+.recents button {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px 104px;
+  align-items: baseline;
+  gap: 16px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--w-radius);
+  background: none;
+  text-align: left;
+}
+.recents button:hover {
+  background: var(--w-sunken);
+}
+.recents strong,
+.recents .folder,
+.locations div span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recents strong::before,
+.later strong::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--app);
+  content: "";
+}
+.recents span,
+.recents time,
+.later span {
+  color: var(--w-ink-soft);
+}
+.recents time {
+  text-align: right;
+}
+.later {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.later span {
+  display: block;
+  margin-left: 20px;
+}
+
+.locations h3 {
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+.locations li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+}
+.locations div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.locations div span,
+.about {
+  color: var(--w-ink-soft);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.drop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: rgb(74 43 92 / 0.94);
+  color: var(--w-yarn);
+  font: 650 28px var(--w-font-display);
+}
+
+@media (max-width: 860px) {
+  .below {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .recents button {
+    grid-template-columns: minmax(0, 1fr) 92px 104px;
+  }
+  .recents .folder {
+    display: none;
+  }
+}
