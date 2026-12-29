@@ -133,7 +133,10 @@ const context = () => {
   }
   return ctx;
 };
-export const fontStack = (font: string) => `"${font.replace(/["\\]/g, "")}", system-ui, sans-serif`;
+// Quoted, these three would be the names of ordinary fonts that nobody has.
+const GENERIC = ["sans-serif", "serif", "monospace"];
+export const fontStack = (font: string) =>
+  GENERIC.includes(font) ? font : `"${font.replace(/["\\]/g, "")}", system-ui, sans-serif`;
 export interface TextLayout {
   lines: string[];
   box: Box;

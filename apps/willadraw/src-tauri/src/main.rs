@@ -2,8 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
+mod fonts;
 
 use files::Files;
+use fonts::Fonts;
 use tauri::{Emitter, Manager};
 
 fn main() {
@@ -22,6 +24,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(Files::default())
+        .manage(Fonts::default())
         .setup(|app| {
             let cwd = std::env::current_dir().unwrap_or_default();
             // Not every path is valid text, so this avoids `args`, which would panic.
@@ -38,7 +41,9 @@ fn main() {
             files::write_file,
             files::take_files,
             files::confirm_discard,
-            list_fonts,
+            fonts::list_fonts,
+            fonts::find_font,
+            fonts::read_font,
         ])
         .build(tauri::generate_context!())
         .expect("WillaDraw could not start");
@@ -52,20 +57,4 @@ fn main() {
             let _ = _app.emit("files-waiting", ());
         }
     });
-}
-
-/// The names of the installed font families.
-#[tauri::command(async)]
-fn list_fonts() -> Vec<String> {
-    let mut fonts = fontdb::Database::new();
-    fonts.load_system_fonts();
-    let mut names: Vec<String> = fonts
-        .faces()
-        .filter_map(|face| face.families.first().map(|(name, _)| name.clone()))
-        // Names that start with a dot are private to the system.
-        .filter(|name| !name.starts_with('.'))
-        .collect();
-    names.sort_by_key(|name| name.to_lowercase());
-    names.dedup();
-    names
 }
