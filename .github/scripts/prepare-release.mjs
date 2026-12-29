@@ -4,10 +4,9 @@
 //
 // The artifacts folder holds one folder per artifact, such as willashop-Windows. The output
 // folder gets the installers under short names that stay the same in every release, so links
-// to releases/latest/download/WillaShop-Windows.exe keep working, one zip per system, and
-// notes.md for the page. Stops when an installer is missing or has another version, unless
+// to releases/latest/download/WillaShop-Windows.exe keep working, the installers that hold
+// every app, such as WillaSuite-Setup-Windows.exe, and notes.md for the page. Stops when an installer is missing or has another version, unless
 // --allow-missing is given.
-import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -29,19 +28,29 @@ const link = (file) => `${repo}/releases/download/v${version}/${file}`;
 
 const catalog = JSON.parse(read("packages/catalog/apps.json"));
 const apps = [
-  { id: "hub", name: "WillaSuite", summary: "The hub, start here" },
+  { id: "hub", name: "WillaSuite", summary: "The hub" },
   ...catalog.filter((app) =>
     existsSync(new URL(`../../apps/${app.id}/src-tauri/tauri.conf.json`, import.meta.url)),
   ),
 ];
 
-// The first kind of each system also goes into that system's zip.
 const systems = [
-  { artifact: "Windows", title: "Windows", kinds: [["-setup.exe", "-Windows.exe", "Installer"]] },
-  { artifact: "macOS", title: "Mac (Apple silicon)", kinds: [[".dmg", "-Mac.dmg", "Disk image"]] },
+  {
+    artifact: "Windows",
+    title: "Windows",
+    suite: "WillaSuite-Setup-Windows.exe",
+    kinds: [["-setup.exe", "-Windows.exe", "Installer"]],
+  },
+  {
+    artifact: "macOS",
+    title: "Mac (Apple silicon)",
+    suite: "WillaSuite-Setup-Mac.pkg",
+    kinds: [[".dmg", "-Mac.dmg", "Disk image"]],
+  },
   {
     artifact: "Linux",
     title: "Linux",
+    suite: "WillaSuite-Setup-Linux.run",
     kinds: [
       [".deb", "-Linux.deb", "deb"],
       [".rpm", "-Linux.rpm", "rpm"],
@@ -75,12 +84,21 @@ function take(app, system, [ending, newEnding]) {
   return file;
 }
 
+// installer/build.mjs made these from the same apps.
+const suites = systems.map(({ artifact, title, suite }) => {
+  const path = join(from, `suite-${artifact}`, suite);
+  if (!existsSync(path)) {
+    problems.push(`${suite} is missing`);
+    return `- **${title}:** not yet`;
+  }
+  copyFileSync(path, join(to, suite));
+  return `- **${title}:** [${suite}](${link(suite)})`;
+});
+
 const rows = [];
-const zips = systems.map(() => []);
 for (const app of apps) {
-  const cells = systems.map((system, index) => {
+  const cells = systems.map((system) => {
     const files = system.kinds.map((kind) => take(app, system, kind));
-    if (files[0]) zips[index].push(files[0]);
     const links = files.flatMap((file, i) =>
       file ? [`[${system.kinds[i][2]}](${link(file)})`] : [],
     );
@@ -94,15 +112,6 @@ if (problems.length > 0) {
   if (!allowMissing) process.exit(1);
 }
 
-const bundles = systems.flatMap((system, index) => {
-  // Half a set under the name "everything" would mislead.
-  if (zips[index].length !== apps.length) return [];
-  const file = `WillaSuite-Everything-${system.kinds[0][1].slice(1).split(".")[0]}.zip`;
-  execFileSync("zip", ["-q", "-0", file, ...zips[index]], { cwd: to });
-  const label = system.artifact === "Linux" ? "Linux (deb)" : system.title;
-  return [`[${label}](${link(file)})`];
-});
-
 const changes = read("CHANGELOG.md")
   .split(/^## /m)
   .find((part) => part.startsWith(`${version}\n`));
@@ -115,7 +124,7 @@ const values = {
     `|---|${systems.map(() => "---").join("|")}|`,
     ...rows,
   ].join("\n"),
-  bundles: bundles.join(" · ") || "not yet",
+  suites: suites.join("\n"),
   repo,
 };
 const notes = read(".github/release/notes.md").replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]);

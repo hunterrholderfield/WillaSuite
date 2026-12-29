@@ -79,7 +79,7 @@ test("offers to locate an app that is not installed instead of launching it", as
 test("opens the download page for an app that is not installed", async () => {
   show();
   await userEvent.click(await screen.findByRole("button", { name: "WillaDraw, not installed" }));
-  await userEvent.click(screen.getByText("Get WillaDraw"));
+  await userEvent.click(screen.getByText("Get the installer"));
   expect(calls).toHaveBeenCalledExactlyOnceWith("open_downloads", {});
 });
 

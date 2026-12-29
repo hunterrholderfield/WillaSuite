@@ -3,6 +3,7 @@
     "id": "willashop",
     "name": "WillaShop",
     "summary": "Edit and retouch photos",
+    "description": "Edit and retouch photos with layers, masks and filters. Opens and exports PSD.",
     "color": "#E5573F",
     "stage": "building",
     "opens": ["willashop", "psd", "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif"]
@@ -11,6 +12,7 @@
     "id": "willadraw",
     "name": "WillaDraw",
     "summary": "Draw logos and illustrations",
+    "description": "Draw logos and illustrations. Opens and exports SVG, and exports PDF.",
     "color": "#2F9468",
     "stage": "building",
     "opens": ["willadraw", "svg"]
@@ -19,6 +21,7 @@
     "id": "willaeffects",
     "name": "WillaEffects",
     "summary": "Create motion graphics",
+    "description": "Create motion graphics with keyframes, masks and 28 effects.",
     "color": "#3B78D8",
     "stage": "building",
     "opens": ["willaeffects"]
@@ -27,6 +30,7 @@
     "id": "willacut",
     "name": "WillaCut",
     "summary": "Edit video",
+    "description": "Edit video with color correction, transitions, titles and captions.",
     "color": "#C2478A",
     "stage": "building",
     "opens": ["willacut"]
@@ -35,6 +39,7 @@
     "id": "willasound",
     "name": "WillaSound",
     "summary": "Record and mix audio",
+    "description": "Record, repair and mix audio on many tracks, with live effects.",
     "color": "#7A8F2A",
     "stage": "building",
     "opens": ["willasound", "wav", "mp3", "flac", "aif", "aiff", "ogg", "opus", "m4a"]
@@ -43,6 +48,7 @@
     "id": "willapages",
     "name": "WillaPages",
     "summary": "Lay out print and digital pages",
+    "description": "Lay out pages for print and screen, with styles, tables and templates.",
     "color": "#1F6F78",
     "stage": "building",
     "opens": ["willapages"]
