@@ -20,12 +20,12 @@ export const magazine = (): Doc => {
     },
     8,
     palette({
-      pine: ["Pine", "#1f4d46"],
-      clay: ["Clay", "#b8512f"],
-      sun: ["Sun", "#f2c14e"],
-      cream: ["Cream", "#fbf5e6"],
-      mist: ["Mist", "#bcd6d3"],
-      bark: ["Bark", "#33282a"],
+      pine: ["Pine", "#1f4d46", [63, 0, 38, 74]],
+      clay: ["Clay", "#b8512f", [31, 78, 90, 0]],
+      sun: ["Sun", "#f2c14e", [5, 26, 77, 0]],
+      cream: ["Cream", "#fbf5e6", [0, 4, 12, 0]],
+      mist: ["Mist", "#bcd6d3", [31, 7, 18, 0]],
+      bark: ["Bark", "#33282a", [0, 0, 0, 100]],
     }),
     [
       style(
@@ -154,7 +154,7 @@ export const magazine = (): Doc => {
     ],
   );
 
-  const number = { weight: 600, color: c("clay") } as const;
+  const number = { weight: 600, size: 8, color: c("clay") } as const;
   const left = m.on("left"),
     right = m.on("right");
   left.text(

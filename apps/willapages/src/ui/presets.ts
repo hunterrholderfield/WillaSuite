@@ -65,6 +65,7 @@ export const setupFor = (p: Preset): Setup => {
     h: p.h,
     unit: p.unit,
     margins: { top: m, bottom: m, inside: m, outside: m },
+    profile: p.use === "screen" ? null : p.unit === "in" ? "coated-us" : "coated-eu",
     bleed: p.use === "screen" ? 0 : p.unit === "in" ? 9 : base.bleed,
     baseline: { ...base.baseline, start: m },
   };

@@ -18,16 +18,16 @@ export const card = (): Doc => {
     },
     2,
     palette({
-      moss: ["Moss", "#2f4634"],
-      fern: ["Fern", "#7f9f6b"],
-      petal: ["Petal", "#f0b9a4"],
-      linen: ["Linen", "#f7f2e8"],
+      moss: ["Moss", "#2f4634", [47, 0, 50, 81]],
+      fern: ["Fern", "#7f9f6b", [58, 25, 68, 0]],
+      petal: ["Petal", "#f0b9a4", [0, 33, 33, 0]],
+      linen: ["Linen", "#f7f2e8", [5, 5, 10, 0]],
     }),
     [
       style(
         "body",
         "Body",
-        { family: "Jost", size: 7.6, leading: 10.6, color: c("moss") },
+        { family: "Jost", size: 8, leading: 11, color: c("moss") },
         { hyphenate: false },
       ),
       style(
@@ -78,7 +78,10 @@ export const card = (): Doc => {
   const back = m.on(2);
   back.rect(back.full(), c("linen"), { back: true, name: "Color" });
   back.rect([-bleed, -bleed, 7 + bleed, H + bleed * 2], c("petal"), { back: true, name: "Edge" });
-  back.text([22, 17, 150, 32], [p("heading", "Your Name"), p("caption", "Garden designer")]);
+  back.text(
+    [22, 17, 150, 32],
+    [p("heading", "Your Name"), p("caption", "Garden designer", {}, { size: 8, tracking: 60 })],
+  );
   back.text(
     [22, H - 53, 170, 38],
     [

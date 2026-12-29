@@ -297,6 +297,17 @@ export interface Setup {
   unit: Unit;
   /** Hyphenation language. */
   language: string;
+  /** How the document will be printed, or null for one that is only seen on screens. */
+  profile: ProfileId | null;
+}
+/** One of the profiles that come with the app, or the one the document carries itself. */
+export type ProfileId =
+  "coated-eu" | "uncoated-eu" | "coated-us" | "magazine-us" | "news" | "custom";
+/** A color profile from a print shop, kept in the document so that it looks the same everywhere. */
+export interface CustomProfile {
+  name: string;
+  /** Base64 of the .icc file. */
+  data: string;
 }
 export type Unit = "mm" | "in" | "pt";
 
@@ -312,6 +323,7 @@ export interface Doc {
   swatches: Swatch[];
   paraStyles: ParaStyle[];
   charStyles: CharStyle[];
+  customProfile: CustomProfile | null;
 }
 
 export const BLACK = "black";

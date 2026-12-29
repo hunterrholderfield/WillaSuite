@@ -59,9 +59,13 @@ const run = (id: string, input: Float32Array[], params: Params = {}, noise?: Flo
 };
 
 describe("every process", () => {
-  it("handles mono, stereo, silence and tiny input, and leaves its input alone", () => {
+  it("have ids of their own", () => {
     expect(new Set(processes.map((p) => p.id)).size).toBe(processes.length);
-    for (const def of processes)
+  });
+  // One test each, because all of them together come near the time limit on a busy machine.
+  it.each(processes.map((p) => [p.id, p] as const))(
+    "%s handles mono, stereo, silence and tiny input, and leaves its input alone",
+    (_, def) => {
       for (const n of [1, 2, 37, 3000, 20000])
         for (const make of [
           () => [new Float32Array(n)],
@@ -89,7 +93,8 @@ describe("every process", () => {
           }
           expect(input).toEqual(make());
         }
-  });
+    },
+  );
   it("offers presets with only known values in range", () => {
     for (const def of processes)
       for (const { params } of def.presets ?? [])

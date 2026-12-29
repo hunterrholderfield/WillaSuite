@@ -1,3 +1,4 @@
+import { PROFILES } from "../color/profiles";
 import { DEFAULT_STYLES, DEFAULT_SWATCHES, defaultSetup, newDoc, newId } from "../model/doc";
 import { DEFAULT_CHAR, DEFAULT_PARA } from "../model/style";
 import type {
@@ -7,6 +8,7 @@ import type {
   CharProps,
   CharStyle,
   Color,
+  CustomProfile,
   Doc,
   Id,
   Item,
@@ -33,7 +35,7 @@ import { BLACK, BODY, CH, PAPER } from "../model/types";
 
 export const FILE_EXT = "willapages";
 
-/** Pictures that no page uses any more are left out, so that files do not grow for ever. */
+/** Pictures and profiles that nothing uses any more are left out, so that files do not grow for ever. */
 export const serialize = (doc: Doc): string => {
   const used = new Set<Id>();
   for (const list of [
@@ -42,7 +44,8 @@ export const serialize = (doc: Doc): string => {
   ])
     for (const i of list) if (i.type === "image" && i.asset) used.add(i.asset);
   const assets = Object.fromEntries(Object.entries(doc.assets).filter(([id]) => used.has(id)));
-  return JSON.stringify({ app: "WillaPages", ...doc, assets });
+  const customProfile = doc.setup.profile === "custom" ? doc.customProfile : null;
+  return JSON.stringify({ app: "WillaPages", ...doc, assets, customProfile });
 };
 
 const PICTURE = /^data:(image\/(?:png|jpeg|webp|gif|svg\+xml))[;,]/i;
@@ -481,6 +484,12 @@ export const deserialize = (text: string): Doc => {
     d = defaultSetup(),
     m = obj(s.margins),
     b = obj(s.baseline);
+  const own = obj(raw.customProfile);
+  const customProfile: CustomProfile | null =
+    typeof own.data === "string" && /^[\w+/]+=*$/.test(own.data)
+      ? { name: str(own.name, "Print shop profile").slice(0, 200), data: own.data }
+      : null;
+  const known = [null, ...PROFILES.map((p) => p.id), ...(customProfile ? ["custom" as const] : [])];
   const setup: Setup = {
     w: num(s.w, d.w, 18, 14400),
     h: num(s.h, d.h, 18, 14400),
@@ -500,6 +509,8 @@ export const deserialize = (text: string): Doc => {
     },
     unit: one<Unit>(s.unit, ["mm", "in", "pt"], d.unit),
     language: str(s.language, d.language).slice(0, 35),
+    // Files from before there were profiles have none.
+    profile: known.find((p) => p === s.profile) ?? (s.profile === null ? null : "coated-eu"),
   };
   return {
     version: 1,
@@ -512,5 +523,6 @@ export const deserialize = (text: string): Doc => {
     swatches,
     paraStyles,
     charStyles,
+    customProfile,
   };
 };

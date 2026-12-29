@@ -17,10 +17,12 @@ export const poster = (): Doc => {
     },
     1,
     palette({
-      red: ["Rosette red", "#d8402c"],
-      yellow: ["Yolk", "#f2b632"],
-      black: ["Black", "#1d1a1b"],
-      cream: ["Cream", "#f6f0e2"],
+      red: ["Rosette red", "#d8402c", [10, 86, 87, 0]],
+      yellow: ["Yolk", "#f2b632", [6, 31, 87, 0]],
+      // Black with some of every ink, for the large shapes. Text uses plain black. With all of the
+      // black ink a drawing could not tell the two apart.
+      night: ["Rich black", "#1d1a1b", [50, 40, 40, 95]],
+      cream: ["Cream", "#f6f0e2", [5, 5, 14, 0]],
     }),
     [
       style(
