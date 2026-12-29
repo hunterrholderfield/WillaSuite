@@ -83,6 +83,8 @@ export function dragFromPanel(
     const land = ok;
     const to = target;
     stop();
+    // Otherwise the panel keeps the arrow keys, which now belong to the timeline.
+    if (moved) (document.activeElement as HTMLElement | null)?.blur();
     if (!moved) onClick?.();
     else if (land) to?.drop(item, at.x, at.y, insert);
   };

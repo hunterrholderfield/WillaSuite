@@ -1,4 +1,4 @@
-import { nearestRate, toFrames } from "./time";
+import { toFrames } from "./time";
 import type {
   Animated,
   Clip,
@@ -126,6 +126,7 @@ export function makeSequence(init: Partial<Sequence> = {}): Sequence {
     width: 1920,
     height: 1080,
     rate: [30, 1],
+    match: "all",
     video: [makeTrack("video", 1), makeTrack("video", 2)],
     audio: [makeTrack("audio", 1), makeTrack("audio", 2)],
     markers: [],
@@ -142,16 +143,6 @@ export function makeSequence(init: Partial<Sequence> = {}): Sequence {
     masterVolume: 0,
     ...init,
   };
-}
-
-/** A sequence with the size and frame rate of a video. */
-export function sequenceFor(m: MediaRef, name = "Sequence 1"): Sequence {
-  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
-  return makeSequence(
-    m.kind === "video"
-      ? { name, width: even(m.width), height: even(m.height), rate: nearestRate(m.fps) }
-      : { name },
-  );
 }
 
 export function makeProject(): Project {

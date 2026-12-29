@@ -261,7 +261,7 @@ export function IconButton(p: {
       aria-label={p.label}
       aria-pressed={p.on}
       disabled={p.disabled}
-      title={p.keys ? `${p.label} (${p.keys})` : p.label}
+      title={p.keys ? `${p.label} (${keyLabel(p.keys)})` : p.label}
       onClick={p.onClick}
     >
       <Icon name={p.icon} />
@@ -421,6 +421,11 @@ export function Section(p: { title: string; children: ReactNode; actions?: React
   );
 }
 
+/** Shortcuts are written for Windows and Linux. A Mac has its own names for the same keys. */
+const mac = /Mac/.test(navigator.userAgent);
+export const keyLabel = (keys: string) =>
+  mac ? keys.replace("Ctrl", "⌘").replace("Shift", "⇧").replace("Alt", "⌥") : keys;
+
 export interface MenuItem {
   label: string;
   keys?: string;
@@ -493,7 +498,7 @@ export function Menu(p: { label: string; items: (MenuItem | null)[] }) {
                   {it.checked ? "✓ " : ""}
                   {it.label}
                 </span>
-                <kbd>{it.keys}</kbd>
+                <kbd>{it.keys && keyLabel(it.keys)}</kbd>
               </button>
             ),
           )}

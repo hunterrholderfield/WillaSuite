@@ -327,8 +327,9 @@ export const isEmpty = (seq: Sequence) => tracksOf(seq).every((t) => !t.clips.le
 /** Gives a sequence the size and frame rate of a video. Returns whether that changed anything. */
 export function matchSequence(seq: Sequence, m: MediaRef): boolean {
   const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
-  const width = even(m.width);
-  const height = even(m.height);
+  if (seq.match === "nothing") return false;
+  const width = seq.match === "all" ? even(m.width) : seq.width;
+  const height = seq.match === "all" ? even(m.height) : seq.height;
   const rate = m.fps > 0 ? nearestRate(m.fps) : seq.rate;
   const same = rate[0] === seq.rate[0] && rate[1] === seq.rate[1];
   if (same && width === seq.width && height === seq.height) return false;

@@ -63,6 +63,8 @@ export interface Sequence {
   width: number;
   height: number;
   rate: Rate;
+  /** What an empty sequence takes from its first video. The rest was chosen by the person. */
+  match: "all" | "rate" | "nothing";
   /** Bottom to top. The last track is drawn on top. */
   video: Track[];
   /** Top to bottom, as shown. */
