@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Path geometry indexes into arrays on nearly every line, always within a checked range.
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": ["src", "tests", "*.ts"]
+}
