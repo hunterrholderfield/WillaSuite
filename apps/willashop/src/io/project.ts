@@ -3,6 +3,7 @@ import { ADJUSTMENTS, type AdjustmentType, type Params } from "../engine/adjustm
 import { type Canvas, createCanvas, ctxOf, sizeProblem, toBlob } from "../engine/canvas";
 import { flatten } from "../engine/compositor";
 import type { Matrix } from "../engine/geometry";
+import { toList, toTree } from "../engine/tree";
 import {
   BLEND_MODES,
   type BlendMode,
@@ -21,18 +22,25 @@ import { decodeImage } from "./image";
  *   preview.png       flattened picture for file browsers
  *   layers/<n>.png    pixels of layer n
  *   masks/<n>.png     mask of layer n, alpha is how much is hidden
+ * A layer in a group stores the group's place in the layer list as `parent`.
  */
 const FORMAT = "willashop-project";
-const VERSION = 1;
+const VERSION = 2;
+/** Older versions of the app can still open files without groups. */
+const VERSION_WITHOUT_GROUPS = 1;
 
 const png = async (c: Canvas) => new Uint8Array(await (await toBlob(c)).arrayBuffer());
 
 export async function encodeProject(d: DocState): Promise<Uint8Array<ArrayBuffer>> {
-  const files: Record<string, Uint8Array> = {};
+  const files: Record<string, Uint8Array> = {},
+    places = new Map(d.layers.map((l, i) => [l.id, i]));
   const layers = await Promise.all(
     d.layers.map(async (l, i) => {
       const { mask, ...rest } = l;
-      const out: Record<string, unknown> = { ...rest };
+      const out: Record<string, unknown> = {
+        ...rest,
+        parent: (l.parent && places.get(l.parent)) ?? null,
+      };
       delete out.canvas;
       if (l.kind === "raster") files[`layers/${i}.png`] = await png(l.canvas);
       if (mask) {
@@ -45,7 +53,7 @@ export async function encodeProject(d: DocState): Promise<Uint8Array<ArrayBuffer
   files["preview.png"] = await png(flatten(d, Math.min(1, 512 / Math.max(d.width, d.height))));
   const info = {
     format: FORMAT,
-    version: VERSION,
+    version: d.layers.some((l) => l.kind === "group") ? VERSION : VERSION_WITHOUT_GROUPS,
     width: d.width,
     height: d.height,
     active: d.layers.findIndex((l) => l.id === d.activeId),
@@ -184,7 +192,7 @@ export async function decodeProject(bytes: Uint8Array): Promise<DocState> {
     return decodeImage(new Blob([files[name] as Uint8Array<ArrayBuffer>], { type: "image/png" }));
   };
   const raw = Array.isArray(info.layers) ? info.layers.map(obj) : [];
-  const layers = await Promise.all(
+  const read = await Promise.all(
     raw.map(async (l, i): Promise<Layer> => {
       const m = obj(l.mask);
       const base = {
@@ -226,6 +234,7 @@ export async function decodeProject(bytes: Uint8Array): Promise<DocState> {
           params: readParams(adjustment, l.params),
         };
       }
+      if (l.kind === "group") return { ...base, kind: "group", through: l.through === true };
       return {
         ...base,
         kind: "raster",
@@ -234,6 +243,13 @@ export async function decodeProject(bytes: Uint8Array): Promise<DocState> {
       };
     }),
   );
+  const active = read[num(info.active, 0)] ?? read[read.length - 1];
+  // A group always comes after its contents, which also rules out loops.
+  const parentOf = (place: unknown, i: number) => {
+    const up = typeof place === "number" && place > i ? read[place] : undefined;
+    return up?.kind === "group" ? up.id : null;
+  };
+  const layers = toList(toTree(read.map((l, i) => ({ ...l, parent: parentOf(raw[i].parent, i) }))));
   if (!layers.length) {
     const canvas = createCanvas(width, height);
     ctxOf(canvas);
@@ -243,7 +259,7 @@ export async function decodeProject(bytes: Uint8Array): Promise<DocState> {
     width,
     height,
     layers,
-    activeId: (layers[num(info.active, 0)] ?? layers[layers.length - 1]).id,
+    activeId: (active ?? layers[0]).id,
     selection: null,
   };
 }

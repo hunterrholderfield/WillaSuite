@@ -28,12 +28,25 @@ import {
   scale,
   transformRect,
   translate,
+  union,
 } from "../engine/geometry";
 import { bake, bakeMask } from "../engine/raster";
 import * as sel from "../engine/selection";
 import {
+  ancestors,
+  isShown,
+  locate,
+  lockedBy,
+  type Node,
+  solo,
+  toList,
+  toTree,
+  withContents,
+} from "../engine/tree";
+import {
   type ContentLayer,
   type DocState,
+  type GroupLayer,
   type Layer,
   type LayerStyle,
   layerBase,
@@ -52,6 +65,7 @@ import {
   get,
   patchSession,
   rasterFrom,
+  type Session,
   session,
   set,
   setLive,
@@ -60,19 +74,42 @@ import {
 } from "./store";
 
 export const docRect = (d: DocState): Rect => ({ x: 0, y: 0, w: d.width, h: d.height });
-export const isContent = (l: Layer | null): l is ContentLayer => !!l && l.kind !== "adjustment";
+export const isContent = (l: Layer | null): l is ContentLayer =>
+  !!l && l.kind !== "adjustment" && l.kind !== "group";
 export const replaceLayer = (d: DocState, layer: Layer): readonly Layer[] =>
   d.layers.map((l) => (l.id === layer.id ? layer : l));
 
-function insertAbove(d: DocState, layer: Layer): Partial<DocState> {
-  let i = d.layers.findIndex((l) => l.id === d.activeId);
-  if (i < 0) i = d.layers.length - 1;
+/**
+ * Puts a layer above the active one, or inside it when that is an open group. "beside" never goes
+ * inside, and "outside" leaves every group.
+ */
+export function insertAbove(
+  d: DocState,
+  added: Layer | Node,
+  place: "inside" | "beside" | "outside" = "inside",
+): Partial<DocState> {
+  const node = "layer" in added ? added : { layer: added, children: [] },
+    tree = toTree(d.layers),
+    result = () => ({ layers: toList(tree), activeId: node.layer.id });
+  let at = d.activeId ? locate(tree, d.activeId) : null;
+  if (!at) {
+    tree.push(node);
+    return result();
+  }
+  if (place === "outside") while (at.parent) at = locate(tree, at.parent.layer.id)!;
+  if (
+    place === "inside" &&
+    at.node.layer.kind === "group" &&
+    !session()?.closed.includes(at.node.layer.id)
+  ) {
+    at.node.children.push(node);
+    return result();
+  }
+  let i = at.index + 1;
   // Keep a clipped run together: a plain layer goes above the whole run.
-  if (!layer.clipped) while (d.layers[i + 1]?.clipped) i++;
-  return {
-    layers: [...d.layers.slice(0, i + 1), layer, ...d.layers.slice(i + 1)],
-    activeId: layer.id,
-  };
+  if (!node.layer.clipped) while (at.siblings[i]?.layer.clipped) i++;
+  at.siblings.splice(i, 0, node);
+  return result();
 }
 
 export function addLayer(label: string, layer: Layer) {
@@ -122,82 +159,242 @@ export const setShape = (id: string, shape: ShapeProps) =>
 export const setStyle = (id: string, style: LayerStyle) =>
   updateLayer(id, "Change effects", { style }, "style");
 
-export function deleteLayer(id = session()?.state.activeId) {
-  const s = session();
-  if (!s || !id) return;
-  const i = s.state.layers.findIndex((l) => l.id === id);
-  if (i < 0) return;
-  if (s.state.layers[i].locked) {
-    toast("This layer is locked. Unlock it to delete it.");
-    return;
-  }
-  const layers = s.state.layers.filter((l) => l.id !== id);
-  commit("Delete layer", { layers, activeId: layers[Math.max(0, i - 1)]?.id ?? null });
+/** The active layer and the others picked with it, bottom to top, without any already inside another. */
+export function pickedLayers(s: Session): Layer[] {
+  const ids = new Set([s.state.activeId, ...s.picked]),
+    { layers } = s.state;
+  return layers.filter((l) => ids.has(l.id) && !ancestors(layers, l).some((g) => ids.has(g.id)));
 }
 
+/** Tells the person which lock is in the way, if there is one. */
+export function blocked(d: DocState, layer: Layer): boolean {
+  const lock = lockedBy(d.layers, layer);
+  if (lock)
+    toast(`“${lock.name}” is locked.`, {
+      label: "Unlock",
+      run: () => updateLayer(lock.id, "Unlock layer", { locked: false }),
+    });
+  return !!lock;
+}
+
+export function deleteLayer(id?: string) {
+  const s = session();
+  if (!s) return;
+  const { layers, activeId } = s.state,
+    going = id ? layers.filter((l) => l.id === id) : pickedLayers(s);
+  if (!going.length) return;
+  const gone = new Set<string>();
+  for (const g of going)
+    for (const l of withContents(layers, g.id)) {
+      if (blocked(s.state, l)) return;
+      gone.add(l.id);
+    }
+  const tree = toTree(layers);
+  let next = activeId;
+  if (!next || gone.has(next)) {
+    const { siblings, index, parent } = locate(tree, going[0].id)!,
+      left = (n?: Node) => n && !gone.has(n.layer.id);
+    next =
+      (siblings.slice(0, index).reverse().find(left) ?? siblings.slice(index).find(left) ?? parent)
+        ?.layer.id ?? null;
+  }
+  commit(going.length > 1 ? "Delete layers" : `Delete ${noun(going[0])}`, {
+    layers: layers.filter((l) => !gone.has(l.id)),
+    activeId: next,
+  });
+}
+const noun = (l: Layer) => (l.kind === "group" ? "group" : "layer");
+
 const copyMask = (m: Mask | null): Mask | null => m && { ...m, canvas: cloneCanvas(m.canvas) };
+
+const copyNode = ({ layer, children }: Node): Node => {
+  const copy = { ...layer, id: newId(), mask: copyMask(layer.mask) } as Layer;
+  // Canvases are edited in place, so each layer needs its own.
+  if (copy.kind === "raster") copy.canvas = cloneCanvas(copy.canvas);
+  return { layer: copy, children: children.map(copyNode) };
+};
 
 export function duplicateLayer() {
   const s = session(),
     l = s && activeLayer(s.state);
   if (!s || !l) return;
-  const copy = {
-    ...l,
-    id: newId(),
-    name: `${l.name} copy`,
-    mask: copyMask(l.mask),
-    locked: false,
-  } as Layer;
-  // Canvases are edited in place, so each layer needs its own.
-  if (copy.kind === "raster") copy.canvas = cloneCanvas(copy.canvas);
-  commit("Duplicate layer", insertAbove(s.state, copy));
+  const copy = copyNode(locate(toTree(s.state.layers), l.id)!.node);
+  copy.layer = { ...copy.layer, name: `${l.name} copy`, locked: false };
+  commit(`Duplicate ${noun(l)}`, insertAbove(s.state, copy, "beside"));
 }
 
-/** Moves a layer so that it ends up at `index`, counted from the bottom. */
-export function moveLayer(id: string, index: number) {
+export interface Drop {
+  id: string;
+  where: "above" | "below" | "into";
+}
+/** Moves a layer next to another one, or to the top of a group. Moves all picked layers if it is one. */
+export function moveLayer(id: string, { id: target, where }: Drop) {
   const s = session();
   if (!s) return;
-  const from = s.state.layers.findIndex((l) => l.id === id),
-    rest = s.state.layers.filter((l) => l.id !== id);
-  const to = Math.max(0, Math.min(rest.length, index));
-  if (from < 0 || from === to) return;
-  rest.splice(to, 0, s.state.layers[from]);
-  commit("Reorder layers", { layers: rest });
+  const { layers } = s.state,
+    picked = pickedLayers(s),
+    moving = picked.some((l) => l.id === id) ? picked : layers.filter((l) => l.id === id);
+  if (!moving.length || moving.some((l) => withContents(layers, l.id).some((x) => x.id === target)))
+    return;
+  const tree = toTree(layers),
+    nodes = moving.map((l) => {
+      const { siblings, index } = locate(tree, l.id)!;
+      return siblings.splice(index, 1)[0];
+    }),
+    at = locate(tree, target);
+  if (!at) return;
+  if (where === "into") at.node.children.push(...nodes);
+  else at.siblings.splice(at.index + (where === "above" ? 1 : 0), 0, ...nodes);
+  reorder(s, toList(tree));
 }
+function reorder(s: Session, next: Layer[]) {
+  if (next.some((l, i) => l !== s.state.layers[i])) commit("Reorder layers", { layers: next });
+}
+
+/** Moves the active layer one place up or down. At the end of its group it moves out. */
 export function nudgeLayerOrder(by: 1 | -1) {
-  const s = session();
-  if (s?.state.activeId)
-    moveLayer(s.state.activeId, s.state.layers.findIndex((l) => l.id === s.state.activeId) + by);
+  const s = session(),
+    tree = s && toTree(s.state.layers),
+    at = tree && s.state.activeId && locate(tree, s.state.activeId);
+  if (!at) return;
+  const to = at.index + by;
+  if (to >= 0 && to < at.siblings.length) {
+    at.siblings.splice(at.index, 1);
+    at.siblings.splice(to, 0, at.node);
+  } else if (at.parent) {
+    const up = locate(tree, at.parent.layer.id)!;
+    at.siblings.splice(at.index, 1);
+    up.siblings.splice(up.index + (by > 0 ? 1 : 0), 0, at.node);
+  }
+  reorder(s, toList(tree));
 }
+
+// ---------- Groups ----------
+
+const newGroup = (d: DocState): GroupLayer => ({
+  ...layerBase(`Group ${d.layers.filter((l) => l.kind === "group").length + 1}`),
+  kind: "group",
+  through: true,
+});
+
+export function addEmptyGroup() {
+  const s = session();
+  if (s) addLayer("New group", newGroup(s.state));
+}
+
+/** Puts the picked layers in a new group, where the top one was. */
+export function groupLayers() {
+  const s = session(),
+    inside = s ? pickedLayers(s) : [];
+  if (!s || !inside.length) {
+    toast("Pick the layers to group first.");
+    return;
+  }
+  const tree = toTree(s.state.layers),
+    group: Node = { layer: newGroup(s.state), children: [] };
+  const top = locate(tree, inside[inside.length - 1].id)!;
+  top.siblings.splice(top.index + 1, 0, group);
+  for (const l of inside) {
+    const { siblings, index } = locate(tree, l.id)!;
+    group.children.push(...siblings.splice(index, 1));
+  }
+  // When only clipped layers go in, the group takes over their clipping.
+  if (group.children.every((n) => n.layer.clipped)) {
+    group.layer = { ...group.layer, clipped: true };
+    for (const n of group.children) n.layer = { ...n.layer, clipped: false };
+  }
+  commit("Group layers", { layers: toList(tree), activeId: group.layer.id });
+}
+
+const activeGroup = (s: Session | null): GroupLayer | null => {
+  const l = s && activeLayer(s.state);
+  return l?.kind === "group" ? l : null;
+};
+
+/** Takes the layers out of the active group. Its opacity and visibility carry over to them. */
+export function ungroupLayers() {
+  const s = session(),
+    group = activeGroup(s);
+  if (!s || !group || blocked(s.state, group)) return;
+  const tree = toTree(s.state.layers),
+    { node, siblings, index } = locate(tree, group.id)!;
+  for (const n of node.children)
+    n.layer = {
+      ...n.layer,
+      visible: n.layer.visible && group.visible,
+      opacity: n.layer.opacity * group.opacity,
+      clipped: n.layer.clipped || group.clipped,
+    };
+  siblings.splice(index, 1, ...node.children);
+  commit("Ungroup", {
+    layers: toList(tree),
+    activeId:
+      node.children.at(-1)?.layer.id ??
+      (siblings[index - 1] ?? siblings[index])?.layer.id ??
+      group.parent,
+  });
+}
+
+/** Turns the active group into a single picture. */
+export function mergeGroup() {
+  const s = session(),
+    group = activeGroup(s);
+  if (!s || !group || blocked(s.state, group)) return;
+  const { layers } = s.state,
+    inside = withContents(layers, group.id);
+  const merged = pictureOf(group, flatten({ ...s.state, layers: solo(layers, group) }));
+  commit("Merge group", {
+    layers: layers.flatMap((l) => (l === group ? [merged] : inside.includes(l) ? [] : [l])),
+    activeId: merged.id,
+  });
+}
+
+/** A picture that takes the place of a layer and mixes with the others the same way. */
+const pictureOf = (l: Layer, canvas: Canvas): RasterLayer => {
+  const { parent, opacity, clipped, visible } = l,
+    blend = l.kind === "group" && l.through ? "normal" : l.blend;
+  return { ...rasterFrom(canvas, l.name), parent, opacity, blend, clipped, visible };
+};
 
 export function mergeDown() {
-  const s = session();
-  if (!s) return;
-  const i = s.state.layers.findIndex((l) => l.id === s.state.activeId),
-    top = s.state.layers[i],
-    below = s.state.layers[i - 1];
-  if (!top || !below) {
-    toast("There is no layer below to merge into.");
+  const s = session(),
+    top = s && activeLayer(s.state);
+  if (!s || !top) return;
+  const { layers } = s.state,
+    { siblings, index, parent } = locate(toTree(layers), top.id)!,
+    below = siblings[index - 1]?.layer;
+  if (!below) {
+    toast(
+      parent
+        ? `There is nothing below this in “${parent.layer.name}” to merge into.`
+        : "There is no layer below to merge into.",
+    );
     return;
   }
   if (below.kind === "adjustment") {
     toast("Adjustment layers hold no pixels. Move this layer above an image layer to merge.");
     return;
   }
-  if (below.locked) {
-    toast(`“${below.name}” is locked.`);
-    return;
-  }
+  if (blocked(s.state, below)) return;
+  const over = withContents(layers, top.id),
+    under = withContents(layers, below.id);
   // The lower layer keeps its own opacity, blending and clipping, so render it plainly here.
-  const plain = { ...below, opacity: 1, blend: "normal" as const, clipped: false, visible: true };
-  const merged = rasterFrom(
-    flatten({ ...s.state, layers: [plain, { ...top, visible: true }] }),
-    below.name,
+  const merged = pictureOf(
+    below,
+    flatten({
+      ...s.state,
+      layers: [
+        ...solo(layers, below),
+        ...over.map((l) => (l === top ? { ...top, visible: true, parent: null } : l)),
+      ],
+    }),
   );
-  const { opacity, blend, clipped, visible } = below;
-  const layers = [...s.state.layers];
-  layers.splice(i - 1, 2, { ...merged, opacity, blend, clipped, visible });
-  commit("Merge down", { layers, activeId: merged.id });
+  commit("Merge down", {
+    layers: layers.flatMap((l) =>
+      l === below ? [merged] : over.includes(l) || under.includes(l) ? [] : [l],
+    ),
+    activeId: merged.id,
+  });
 }
 
 export function flattenAll() {
@@ -212,7 +409,7 @@ export function stampVisible() {
   if (s)
     commit(
       "Merge visible to new layer",
-      insertAbove(s.state, rasterFrom(flatten(s.state), "Merged")),
+      insertAbove(s.state, rasterFrom(flatten(s.state), "Merged"), "outside"),
     );
 }
 
@@ -330,13 +527,15 @@ export function editTarget(quiet = false): EditTarget | null {
   if (!s) return null;
   const layer = activeLayer(s.state);
   if (!layer) return say("Pick a layer first.", { label: "New layer", run: addEmptyLayer });
-  if (layer.locked)
-    return say(`“${layer.name}” is locked.`, {
+  const lock = lockedBy(s.state.layers, layer);
+  if (lock)
+    return say(`“${lock.name}” is locked.`, {
       label: "Unlock",
-      run: () => updateLayer(layer.id, "Unlock layer", { locked: false }),
+      run: () => updateLayer(lock.id, "Unlock layer", { locked: false }),
     });
-  if (!layer.visible) return say(`“${layer.name}” is hidden. Show it before you edit it.`);
-  if (layer.mask && (s.editMask || layer.kind === "adjustment")) {
+  const hidden = [layer, ...ancestors(s.state.layers, layer)].find((l) => !l.visible);
+  if (hidden) return say(`“${hidden.name}” is hidden. Show it before you edit it.`);
+  if (layer.mask && (s.editMask || !isContent(layer))) {
     const mask = bakeMask(layer.mask, s.state.width, s.state.height),
       next = { ...layer, mask } as Layer;
     return {
@@ -352,6 +551,8 @@ export function editTarget(quiet = false): EditTarget | null {
       label: "Add mask",
       run: addMask,
     });
+  if (layer.kind === "group")
+    return say("A group has no pixels of its own. Pick a layer inside it to edit.");
   if (layer.kind !== "raster")
     return say(`This is a ${layer.kind} layer. Convert it to pixels to paint on it.`, {
       label: "Convert",
@@ -643,14 +844,9 @@ export function changeSelection(label: string, fn: (s: Selection) => Selection |
 export function selectLayerShape(id: string) {
   const s = session(),
     l = s?.state.layers.find((x) => x.id === id) ?? null;
-  if (s && isContent(l))
+  if (s && l && l.kind !== "adjustment")
     setSelection(
-      sel.fromCanvas(
-        flatten({
-          ...s.state,
-          layers: [{ ...l, visible: true, opacity: 1, blend: "normal", clipped: false, style: {} }],
-        }),
-      ),
+      sel.fromCanvas(flatten({ ...s.state, layers: solo(s.state.layers, l, { style: {} }) })),
       "Select layer contents",
     );
 }
@@ -663,26 +859,12 @@ export const hasClip = () => clip !== null;
 function grab(merged: boolean): typeof clip {
   const s = session(),
     l = s && activeLayer(s.state);
-  if (!s || (!merged && !isContent(l))) {
+  if (!s || (!merged && (!l || l.kind === "adjustment"))) {
     if (s) toast("Pick a layer with pixels to copy.");
     return null;
   }
   const flat = flatten(
-    merged
-      ? s.state
-      : {
-          ...s.state,
-          layers: [
-            {
-              ...(l as ContentLayer),
-              visible: true,
-              opacity: 1,
-              blend: "normal",
-              clipped: false,
-              style: {},
-            },
-          ],
-        },
+    merged ? s.state : { ...s.state, layers: solo(s.state.layers, l!, { style: {} }) },
   );
   clipToSelection(flat);
   const b = alphaBounds(flat);
@@ -758,10 +940,32 @@ export function layerFromSelection() {
 
 const transformed = (l: Layer, m: Matrix): Layer => {
   const mask = l.mask && { ...l.mask, matrix: multiply(m, l.mask.matrix) };
-  return l.kind === "adjustment" ? { ...l, mask } : { ...l, matrix: multiply(m, l.matrix), mask };
+  return isContent(l) ? { ...l, matrix: multiply(m, l.matrix), mask } : { ...l, mask };
 };
-export const transformLayers = (d: DocState, m: Matrix, only?: string): readonly Layer[] =>
-  d.layers.map((l) => (!only || l.id === only ? transformed(l, m) : l));
+/** Moves every layer, or one layer and whatever is inside it. */
+export function transformLayers(d: DocState, m: Matrix, only?: string): readonly Layer[] {
+  const moving = only ? new Set(withContents(d.layers, only)) : null;
+  return d.layers.map((l) => (!moving || moving.has(l) ? transformed(l, m) : l));
+}
+
+export interface Frame {
+  local: Rect;
+  matrix: Matrix;
+}
+/** The box around a layer, in its own coordinates. For a group it goes around what shows inside. */
+export function frameOf(d: DocState, l: Layer | null): Frame | null {
+  if (isContent(l)) {
+    const local = contentBounds(l);
+    return local && { local, matrix: l.matrix };
+  }
+  if (l?.kind !== "group") return null;
+  let local: Rect | null = null;
+  for (const x of withContents(d.layers, l.id)) {
+    const b = isContent(x) && isShown(d.layers, x) ? contentBounds(x) : null;
+    if (b) local = union(local, transformRect((x as ContentLayer).matrix, b));
+  }
+  return local && { local, matrix: IDENTITY };
+}
 
 function reshape(label: string, m: Matrix, width: number, height: number, resample = false) {
   const s = session();
@@ -850,17 +1054,16 @@ export function cropToSelection() {
 export function transformActive(label: string, make: (box: Rect) => Matrix) {
   const s = session(),
     l = s && activeLayer(s.state);
-  if (!s || !isContent(l)) {
-    if (s) toast("Pick a layer with content first.");
+  if (!s || !l) return;
+  const frame = frameOf(s.state, l);
+  if (!frame) {
+    toast("Pick a layer with content first.");
     return;
   }
-  if (l.locked) {
-    toast("This layer is locked.");
-    return;
-  }
-  const local = contentBounds(l);
-  if (local)
-    commit(label, { layers: transformLayers(s.state, make(transformRect(l.matrix, local)), l.id) });
+  if (!blocked(s.state, l))
+    commit(label, {
+      layers: transformLayers(s.state, make(transformRect(frame.matrix, frame.local)), l.id),
+    });
 }
 const mid = (b: Rect): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 export const flipLayer = (axis: "x" | "y") =>
@@ -882,7 +1085,7 @@ export const fitLayer = () =>
 export function nudge(dx: number, dy: number) {
   const s = session(),
     l = s && activeLayer(s.state);
-  if (s && isContent(l) && !l.locked)
+  if (s && l && frameOf(s.state, l) && !lockedBy(s.state.layers, l))
     commit(
       "Move",
       { layers: transformLayers(s.state, translate(dx, dy), l.id) },

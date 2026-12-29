@@ -1,9 +1,13 @@
 import { IconButton } from "@willasuite/ui";
 import {
+  ChevronDown,
+  ChevronRight,
   Copy,
   Eye,
   EyeOff,
+  Folder,
   FolderDown,
+  FolderPlus,
   ImagePlus,
   Lock,
   Plus,
@@ -11,26 +15,29 @@ import {
   Trash2,
   VenetianMask,
 } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
+import { type CSSProperties, memo, useEffect, useRef, useState } from "react";
 import { ADJUSTMENT_TYPES, ADJUSTMENTS } from "../engine/adjustments";
 import { ctxOf } from "../engine/canvas";
 import { applyMask, renderInto } from "../engine/compositor";
 import { scale } from "../engine/geometry";
+import { type Node as LayerNode, toTree } from "../engine/tree";
 import type { Layer } from "../engine/types";
 import { placeDialog } from "../io/files";
 import {
   addAdjustment,
   addEmptyLayer,
   addMask,
+  type Drop,
   deleteLayer,
   duplicateLayer,
+  groupLayers,
   mergeDown,
   moveLayer,
   selectLayerShape,
   toggleMask,
   updateLayer,
 } from "../state/actions";
-import { setActiveLayer, useSession } from "../state/store";
+import { setActiveLayer, setPicked, toggleClosed, togglePicked, useSession } from "../state/store";
 
 /** A small picture of a layer, or of its mask. Redraws only when the layer object changes. */
 const Thumb = memo(function Thumb({
@@ -82,27 +89,36 @@ const Thumb = memo(function Thumb({
 
 function Row({
   layer,
-  index,
+  depth,
+  open,
   w,
   h,
   active,
+  picked,
   editMask,
   drop,
+  onRange,
   onDrop,
 }: {
   layer: Layer;
-  index: number;
+  depth: number;
+  /** For groups: whether the layers inside are listed. */
+  open: boolean;
   w: number;
   h: number;
   active: boolean;
+  picked: boolean;
   editMask: boolean;
-  drop: number | null;
-  onDrop: (at: number | null, commit?: string) => void;
+  drop: Drop["where"] | null;
+  onRange: (id: string) => void;
+  onDrop: (at: Drop | null, commit?: string) => void;
 }) {
-  const [renaming, setRenaming] = useState(false);
+  const [renaming, setRenaming] = useState(false),
+    group = layer.kind === "group";
   return (
     <li
-      className={`layer ${active ? "is-active" : ""} ${layer.visible ? "" : "is-hidden"} ${layer.clipped ? "is-clipped" : ""} ${drop === index + 1 ? "drop-above" : ""} ${drop === 0 && index === 0 ? "drop-below" : ""}`}
+      className={`layer ${active ? "is-active" : ""} ${layer.visible ? "" : "is-hidden"} ${layer.clipped ? "is-clipped" : ""} ${picked ? "is-picked" : ""} ${drop ? `drop-${drop}` : ""}`}
+      style={{ "--depth": depth } as CSSProperties}
       draggable={!renaming}
       onDragStart={(e) => {
         e.dataTransfer.setData("application/x-willashop-layer", layer.id);
@@ -111,15 +127,26 @@ function Row({
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("application/x-willashop-layer")) return;
         e.preventDefault();
-        const r = e.currentTarget.getBoundingClientRect();
-        onDrop(e.clientY < r.top + r.height / 2 ? index + 1 : index);
+        const r = e.currentTarget.getBoundingClientRect(),
+          y = (e.clientY - r.top) / r.height;
+        // The place just under an open group's row is the top of what is inside it.
+        const where: Drop["where"] = group
+          ? y < 0.3
+            ? "above"
+            : y < 0.7 || open
+              ? "into"
+              : "below"
+          : y < 0.5
+            ? "above"
+            : "below";
+        onDrop({ id: layer.id, where });
       }}
       onDrop={(e) => {
         const id = e.dataTransfer.getData("application/x-willashop-layer");
         if (id) {
           e.preventDefault();
           e.stopPropagation();
-          onDrop(drop, id);
+          onDrop(drop && { id: layer.id, where: drop }, id);
         }
       }}
     >
@@ -136,6 +163,18 @@ function Row({
       >
         {layer.visible ? <Eye /> : <EyeOff />}
       </button>
+      {group && (
+        <button
+          type="button"
+          className="layer-fold"
+          aria-expanded={open}
+          aria-label={`Layers in ${layer.name}`}
+          title={open ? "Fold" : "Unfold"}
+          onClick={() => toggleClosed(layer.id)}
+        >
+          {open ? <ChevronDown /> : <ChevronRight />}
+        </button>
+      )}
       <button
         type="button"
         className={`layer-pic ${active && !editMask ? "is-target" : ""}`}
@@ -150,7 +189,13 @@ function Row({
           else setActiveLayer(layer.id);
         }}
       >
-        {layer.kind === "adjustment" ? <SlidersHorizontal /> : <Thumb layer={layer} w={w} h={h} />}
+        {group ? (
+          <Folder />
+        ) : layer.kind === "adjustment" ? (
+          <SlidersHorizontal />
+        ) : (
+          <Thumb layer={layer} w={w} h={h} />
+        )}
       </button>
       {layer.mask && (
         <button
@@ -189,8 +234,12 @@ function Row({
           type="button"
           className="layer-name"
           aria-current={active}
-          title="Double-click to rename"
-          onClick={() => setActiveLayer(layer.id)}
+          title="Double-click to rename. Ctrl-click or Shift-click to pick several."
+          onClick={(e) => {
+            if (e.shiftKey) onRange(layer.id);
+            else if (e.ctrlKey || e.metaKey) togglePicked(layer.id);
+            else setActiveLayer(layer.id);
+          }}
           onDoubleClick={() => setRenaming(true)}
         >
           {layer.name}
@@ -214,17 +263,29 @@ function Row({
 export function LayersPanel() {
   const d = useSession((s) => s.state)!,
     editMask = useSession((s) => s.editMask)!,
-    [drop, setDrop] = useState<number | null>(null),
+    picked = useSession((s) => s.picked)!,
+    closed = useSession((s) => s.closed)!,
+    [drop, setDrop] = useState<Drop | null>(null),
     menu = useRef<HTMLDivElement>(null);
-  const onDrop = (at: number | null, id?: string) => {
+  const rows: { layer: Layer; depth: number }[] = [];
+  const list = (nodes: LayerNode[], depth: number) => {
+    for (const { layer, children } of [...nodes].reverse()) {
+      rows.push({ layer, depth });
+      if (!closed.includes(layer.id)) list(children, depth + 1);
+    }
+  };
+  list(toTree(d.layers), 0);
+  const onRange = (id: string) => {
+    const at = (x: string | null) => rows.findIndex((r) => r.layer.id === x),
+      [a, b] = [Math.max(0, at(d.activeId)), at(id)].sort((x, y) => x - y);
+    setPicked(rows.slice(a, b + 1).flatMap((r) => (r.layer.id === d.activeId ? [] : [r.layer.id])));
+  };
+  const onDrop = (at: Drop | null, id?: string) => {
     if (!id) {
       setDrop(at);
       return;
     }
-    if (at !== null) {
-      const from = d.layers.findIndex((l) => l.id === id);
-      moveLayer(id, from < at ? at - 1 : at);
-    }
+    if (at) moveLayer(id, at);
     setDrop(null);
   };
   return (
@@ -263,25 +324,29 @@ export function LayersPanel() {
         }}
         onDragEnd={() => setDrop(null)}
       >
-        {d.layers
-          .map((l, i) => (
-            <Row
-              key={l.id}
-              layer={l}
-              index={i}
-              w={d.width}
-              h={d.height}
-              active={l.id === d.activeId}
-              editMask={editMask}
-              drop={drop}
-              onDrop={onDrop}
-            />
-          ))
-          .reverse()}
+        {rows.map(({ layer: l, depth }) => (
+          <Row
+            key={l.id}
+            layer={l}
+            depth={depth}
+            open={!closed.includes(l.id)}
+            w={d.width}
+            h={d.height}
+            active={l.id === d.activeId}
+            picked={picked.includes(l.id)}
+            editMask={editMask}
+            drop={drop?.id === l.id ? drop.where : null}
+            onRange={onRange}
+            onDrop={onDrop}
+          />
+        ))}
       </ul>
       <footer>
         <IconButton label="Add mask" onClick={addMask}>
           <VenetianMask />
+        </IconButton>
+        <IconButton label="Group layers" onClick={groupLayers}>
+          <FolderPlus />
         </IconButton>
         <IconButton label="Duplicate layer" onClick={duplicateLayer}>
           <Copy />
