@@ -82,6 +82,7 @@ export function MediaPanel() {
   const sequences = useStore((s) => s.project.sequences);
   const selected = useStore((s) => s.mediaSelection);
   const offline = useStore((s) => s.offline);
+  const unreadable = useStore((s) => s.unreadable);
   const [query, setQuery] = useState("");
   const [view, setView] = usePref<"list" | "grid">("media-view", "list");
   const [closed, setClosed] = useState<string[]>([]);
@@ -211,7 +212,13 @@ export function MediaPanel() {
             <Thumb item={m} offline={lost} />
             <span className="file-text">
               <b>{m.name}</b>
-              {lost ? <small className="bad">File not found</small> : <small>{facts(m)}</small>}
+              {lost ? (
+                <small className="bad" title={unreadable[m.id]}>
+                  {unreadable[m.id] ? "Cannot be opened" : "File not found"}
+                </small>
+              ) : (
+                <small>{facts(m)}</small>
+              )}
             </span>
             {n > 0 && (
               <span className="uses" title={`Used ${n === 1 ? "once" : `${n} times`}`}>
@@ -241,9 +248,9 @@ export function MediaPanel() {
       {missing > 0 && (
         <div className="strip-note">
           <Icon name="warn" />
-          <span>{count(missing, "file is", "files are")} missing.</span>
+          <span>{count(missing, "file needs", "files need")} attention.</span>
           <button type="button" className="link" onClick={() => set({ dialog: "relink" })}>
-            Find {missing === 1 ? "it" : "them"}
+            Show {missing === 1 ? "it" : "them"}
           </button>
         </div>
       )}

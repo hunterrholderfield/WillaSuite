@@ -334,6 +334,10 @@ main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.missing .why {
+  color: var(--w-danger);
+  white-space: normal;
+}
 .w-dialog:has(.help) {
   width: min(860px, calc(100vw - 48px));
 }

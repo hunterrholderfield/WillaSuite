@@ -49,15 +49,18 @@ export async function newProject(shape?: Partial<Sequence>) {
 async function connect(project: Project, savedAt: string | null, openedAt: string | null) {
   const found = new Map<string, string>();
   const offline: string[] = [];
+  const unreadable: Record<string, string> = {};
   await Promise.all(
     project.media.map(async (m) => {
       for (const path of m.path && desktop ? mediaPlaces(m.path, savedAt, openedAt) : []) {
+        const file = await fileAt(path).catch(() => null);
+        if (!file) continue;
         try {
-          await media.attach(m, await fileAt(path));
+          await media.attach(m, file);
           found.set(m.id, path);
           return;
-        } catch {
-          // Try the next place.
+        } catch (e) {
+          unreadable[m.id] ??= message(e);
         }
       }
       offline.push(m.id);
@@ -74,7 +77,8 @@ async function connect(project: Project, savedAt: string | null, openedAt: strin
     const moved = move(s.project);
     set({ project: moved, saved: s.saved === s.project ? moved : s.saved });
   }
-  set({ offline, redraw: get().redraw + 1, dialog: offline.length ? "relink" : get().dialog });
+  const dialog = offline.length ? "relink" : get().dialog;
+  set({ offline, unreadable, redraw: get().redraw + 1, dialog });
 }
 
 async function openText(text: string, path: string | null, unsaved = false) {
@@ -188,7 +192,10 @@ export async function relink(ref: MediaRef) {
     }
   }
   const offline = get().offline.filter((id) => !fixed.includes(id));
-  set({ offline, redraw: get().redraw + 1, dialog: offline.length ? "relink" : null });
+  const unreadable = Object.fromEntries(
+    Object.entries(get().unreadable).filter(([id]) => offline.includes(id)),
+  );
+  set({ offline, unreadable, redraw: get().redraw + 1, dialog: offline.length ? "relink" : null });
 }
 
 /* ---- Unsaved work ---- */

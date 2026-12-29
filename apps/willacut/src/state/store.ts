@@ -61,6 +61,8 @@ export interface State {
   redraw: number;
   /** Ids of media whose files cannot be read. */
   offline: string[];
+  /** Why, for the ones that are there but cannot be opened on this computer. */
+  unreadable: Record<string, string>;
 }
 
 const first = makeProject();
@@ -96,6 +98,7 @@ export const useStore = create<State>(() => ({
   notice: null,
   redraw: 0,
   offline: [],
+  unreadable: {},
 }));
 
 export const get = useStore.getState;
@@ -226,6 +229,7 @@ export function loadProject(project: Project, filePath: string | null, unsaved =
     targetVideo: null,
     targetAudio: null,
     offline: [],
+    unreadable: {},
     dialog: null,
   });
 }

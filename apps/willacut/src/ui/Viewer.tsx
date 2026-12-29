@@ -145,15 +145,18 @@ function SequenceView({ zoom, crop }: { zoom: Zoom; crop: boolean }) {
 
 function ClipView({ item, zoom }: { item: MediaRef | undefined; zoom: Zoom }) {
   const lost = useStore((s) => item !== undefined && s.offline.includes(item.id));
+  const why = useStore((s) => (item ? s.unreadable[item.id] : undefined));
   if (!item || lost)
     return (
       <div className="stage">
         <div className="blank">
           <Icon name={lost ? "warn" : "video"} />
-          <h2>{lost ? "This file is missing" : "No clip open"}</h2>
+          <h2>
+            {lost ? (why ? "This file cannot be opened" : "This file is missing") : "No clip open"}
+          </h2>
           <p>
             {lost
-              ? "It was moved, renamed or deleted. Find it to use it again."
+              ? (why ?? "It was moved, renamed or deleted. Find it to use it again.")
               : "Double-click a file in the library to watch it, mark a part, and place it."}
           </p>
           {lost && (

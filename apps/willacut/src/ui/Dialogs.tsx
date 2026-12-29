@@ -208,6 +208,7 @@ function SequenceDialog() {
 function Relink() {
   const offline = useStore((s) => s.offline);
   const media = useStore((s) => s.project.media);
+  const unreadable = useStore((s) => s.unreadable);
   const missing = media.filter((m) => offline.includes(m.id));
   return (
     <Dialog
@@ -219,8 +220,9 @@ function Relink() {
       {missing.length > 0 && (
         <>
           <p className="note">
-            These files were moved, renamed or are on a drive that is not connected. Your edits are
-            safe. Pick one file, or select several at once to match them by name.
+            These files were moved or renamed, are on a drive that is not connected, or cannot be
+            opened on this computer. Your edits are safe. Pick one file, or select several at once
+            to match them by name.
           </p>
           <ul className="missing">
             {missing.map((m) => (
@@ -228,6 +230,7 @@ function Relink() {
                 <span>
                   <b>{m.name}</b>
                   <small title={m.path ?? undefined}>{m.path ?? "Added in a browser"}</small>
+                  {unreadable[m.id] && <small className="why">{unreadable[m.id]}</small>}
                 </span>
                 <Button onClick={() => void relink(m)}>Find</Button>
               </li>
