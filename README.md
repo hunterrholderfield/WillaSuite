@@ -32,10 +32,11 @@ The download page has install steps for Windows, Mac (Apple silicon only) and Li
 | **WillaPages**   | Laying out print and digital pages | Linked text frames, styles, tables and eight templates. Exports PDF for screen, or for print with color profiles.          |
 | **WillaPDF**     | Reading, editing and signing PDFs  | Changes text and pictures in place, comments, forms, signatures and blacking out. Combines and reorders pages.             |
 | **WillaToon**    | Animating frame by frame           | Brush, fill and eraser, onion skin, automatic in-betweens, a camera and sound. Exports video, GIF and sprite sheets.       |
+| **WillaPhoto**   | Organizing and developing photos   | RAW files, stars and albums, curves and color wheels, masks, repair and looks. Exports JPEG, PNG and TIFF in bulk.         |
 
 ![Screenshots of WillaShop, WillaDraw, WillaEffects, WillaCut, WillaSound and WillaPages](docs/images/apps.jpg)
 
-The video and audio formats you can open and export depend on your computer. Each app's own page lists more of what it does, and some list what is missing: [WillaShop](apps/willashop/README.md), [WillaDraw](apps/willadraw/README.md), [WillaEffects](apps/willaeffects/README.md), [WillaCut](apps/willacut/README.md), [WillaSound](apps/willasound/README.md), [WillaPages](apps/willapages/README.md), [WillaPDF](apps/willapdf/README.md) and [WillaToon](apps/willatoon/README.md).
+The video and audio formats you can open and export depend on your computer. Each app's own page lists more of what it does, and some list what is missing: [WillaShop](apps/willashop/README.md), [WillaDraw](apps/willadraw/README.md), [WillaEffects](apps/willaeffects/README.md), [WillaCut](apps/willacut/README.md), [WillaSound](apps/willasound/README.md), [WillaPages](apps/willapages/README.md), [WillaPDF](apps/willapdf/README.md), [WillaToon](apps/willatoon/README.md) and [WillaPhoto](apps/willaphoto/README.md).
 
 ## Status
 

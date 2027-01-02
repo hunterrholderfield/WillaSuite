@@ -36,4 +36,4 @@ $shop.WaitForExit()
 Start-Sleep 2
 
 Check ((Install @()) -eq 0) "installs everything"
-foreach ($name in "WillaDraw", "WillaEffects", "WillaCut", "WillaSound", "WillaToon", "WillaPDF") { Check (Installed $name) "$name is there" }
+foreach ($name in "WillaDraw", "WillaEffects", "WillaCut", "WillaSound", "WillaToon", "WillaPDF", "WillaPhoto") { Check (Installed $name) "$name is there" }

@@ -1,0 +1,43 @@
+[package]
+name = "willaphoto"
+description = "WillaPhoto, the photo library of WillaSuite."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+half = "2"
+image = { version = "0.25.10", default-features = false, features = [
+    "bmp",
+    "gif",
+    "jpeg",
+    "png",
+    "rayon",
+    "tiff",
+    "webp",
+] }
+jpeg-encoder = "0.7.1"
+kamadak-exif = "0.6.2"
+moxcms = "0.9.3"
+rawler = { version = "0.9.0", default-features = false, features = ["crx"] }
+rayon = "1"
+roxmltree = "0.21.3"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+suite-core.workspace = true
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-single-instance.workspace = true
+tiff = "0.11.3"
+trash = "5.4.2"
+walkdir = "3"
+
+[dev-dependencies]
+tempfile = "3"

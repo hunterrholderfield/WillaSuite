@@ -78,7 +78,8 @@ function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
     variant === "willaeffects" ||
     variant === "willapages" ||
     variant === "willapdf" ||
-    variant === "willatoon"
+    variant === "willatoon" ||
+    variant === "willaphoto"
       ? "translate(30 -10) scale(.88)"
       : "translate(-2 34) scale(.92)";
   const prop: Record<WillaVariantName, { behind?: ReactNode; front: ReactNode }> = {
@@ -91,6 +92,7 @@ function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
     willapages: { behind: <Sheets />, front: <Magazine /> },
     willapdf: { behind: <Documents />, front: <PawStamp /> },
     willatoon: { behind: <Bounce />, front: <Flipbook /> },
+    willaphoto: { behind: <Prints />, front: <Camera /> },
   };
   return (
     <>
@@ -692,6 +694,75 @@ function Flipbook() {
       </g>
       <Paw x={130} />
       <Paw x={382} />
+    </g>
+  );
+}
+
+/** Photos drying on a string. */
+function Prints() {
+  return (
+    <g>
+      <path
+        d="M-10 96C120 20 392 20 522 96"
+        fill="none"
+        stroke="#DDE3EA"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <Print x={66} y={64} turn={-9} sky="#F2A65A" land="#B5452A" />
+      <Print x={446} y={64} turn={9} delay=".5s" sky="#7FD6C6" land="#2F7D74" />
+    </g>
+  );
+}
+
+function Print({
+  x,
+  y,
+  turn,
+  sky,
+  land,
+  delay,
+}: {
+  x: number;
+  y: number;
+  turn: number;
+  sky: string;
+  land: string;
+  delay?: string;
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <g className="willa-key" style={{ animationDelay: delay }}>
+        <rect x="-50" y="0" width="100" height="120" rx="6" fill="#fff" />
+        <rect x="-39" y="12" width="78" height="78" rx="3" fill={sky} />
+        <circle cx="17" cy="34" r="10" fill="#FFF3DC" />
+        <path d="M-39 90V66L-14 46L8 66L20 57L39 73V90Z" fill={land} />
+        <rect x="-8" y="-14" width="16" height="30" rx="4" fill="#FFD25E" />
+      </g>
+    </g>
+  );
+}
+
+function Camera() {
+  return (
+    <g>
+      <g className="willa-tool" style={{ transformOrigin: "256px 520px" }}>
+        <path
+          d="M206 404L218 384C220 380 224 378 228 378H284C288 378 292 380 294 384L306 404Z"
+          fill="#3A424D"
+        />
+        <rect x="156" y="388" width="34" height="18" rx="6" fill="#E2603F" />
+        <rect x="134" y="400" width="244" height="140" rx="20" fill="#23282F" />
+        <rect x="134" y="428" width="244" height="58" fill="#8C96A3" />
+        <rect x="324" y="410" width="34" height="13" rx="5" fill="#FFD25E" />
+        <circle cx="256" cy="460" r="54" fill="#EDF1F5" />
+        <circle cx="256" cy="460" r="44" fill="#23282F" />
+        <circle cx="256" cy="460" r="31" fill="#3F6E8C" />
+        <circle cx="256" cy="460" r="16" fill="#1B3545" />
+        <circle cx="243" cy="446" r="9" fill="#fff" opacity=".85" />
+      </g>
+      <Paw x={136} />
+      <Paw x={376} />
     </g>
   );
 }
