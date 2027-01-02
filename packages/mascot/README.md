@@ -11,6 +11,7 @@ Willa, the WillaSuite mascot. One React component draws every version, and the S
 | `willacut`     | pink  | scissors and a strip of film   |
 | `willasound`   | olive | headphones, a mic, level bars  |
 | `willapages`   | teal  | an open magazine and pages     |
+| `willaphoto`   | slate | a camera and photos on a line  |
 
 ## In React
 

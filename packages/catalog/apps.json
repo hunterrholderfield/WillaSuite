@@ -52,5 +52,14 @@
     "color": "#1F6F78",
     "stage": "building",
     "opens": ["willapages"]
+  },
+  {
+    "id": "willaphoto",
+    "name": "WillaPhoto",
+    "summary": "Organize and develop photos",
+    "description": "Sort, edit and export photos. Opens RAW files from most cameras.",
+    "color": "#56616F",
+    "stage": "building",
+    "opens": ["3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "fff", "gpr", "iiq", "kdc", "mef", "mos", "mrw", "nef", "nrw", "orf", "pef", "raf", "raw", "rw2", "rwl", "srw", "x3f"]
   }
 ]
