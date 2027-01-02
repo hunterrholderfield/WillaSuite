@@ -18,3 +18,10 @@ tauri.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-opener.workspace = true
 tauri-plugin-single-instance.workspace = true
+# Updates: getting them, and checking that they are ours.
+base64 = "0.22"
+ring = "0.17"
+ureq = { version = "3", default-features = false, features = ["json", "platform-verifier", "rustls"] }
+
+[dev-dependencies]
+tempfile = "3"
