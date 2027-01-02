@@ -4352,6 +4352,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "willapdf"
+version = "0.1.0"
+dependencies = [
+ "percent-encoding",
+ "serde",
+ "suite-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tempfile",
+]
+
+[[package]]
 name = "willashop"
 version = "0.1.0"
 dependencies = [

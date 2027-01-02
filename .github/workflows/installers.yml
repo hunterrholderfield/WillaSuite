@@ -185,7 +185,7 @@ jobs:
           docker run --rm -v "$RUNNER_TEMP/suite:/suite:ro" fedora:43 sh -euc '
             sh /suite/WillaSuite-Setup-Linux.run --all
             ls /usr/bin/willasuite /usr/bin/willashop /usr/bin/willadraw /usr/bin/willaeffects \
-              /usr/bin/willacut /usr/bin/willasound /usr/bin/willapages /usr/bin/willatoon'
+              /usr/bin/willacut /usr/bin/willasound /usr/bin/willapages /usr/bin/willatoon /usr/bin/willapdf'
       - name: Try it
         if: matrix.system == 'mac'
         run: installer/mac/test.sh "$RUNNER_TEMP/suite/WillaSuite-Setup-Mac.pkg"

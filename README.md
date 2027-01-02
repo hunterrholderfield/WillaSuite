@@ -12,7 +12,7 @@
 
 </div>
 
-WillaSuite is a set of free creative apps with one hub to open them from. There are apps for photos, drawings, motion graphics, video, sound, page layout and frame-by-frame animation. One installer has them all, and you pick the ones you want.
+WillaSuite is a set of free creative apps with one hub to open them from. There are apps for photos, drawings, motion graphics, video, sound, page layout, PDFs and frame-by-frame animation. One installer has them all, and you pick the ones you want.
 
 ## [Download WillaSuite](https://github.com/hunterrholderfield/willasuite/releases/latest)
 
@@ -30,11 +30,12 @@ The download page has install steps for Windows, Mac (Apple silicon only) and Li
 | **WillaCut**     | Editing video                      | Any number of tracks, color correction, 15 transitions, titles, captions and a sound mixer.                                |
 | **WillaSound**   | Recording and mixing audio         | Multitrack recording, noise and click repair, 19 live effects and automation. Exports WAV, AIFF, FLAC and MP3.             |
 | **WillaPages**   | Laying out print and digital pages | Linked text frames, styles, tables and eight templates. Exports PDF for screen, or for print with color profiles.          |
+| **WillaPDF**     | Reading, editing and signing PDFs  | Changes text and pictures in place, comments, forms, signatures and blacking out. Combines and reorders pages.             |
 | **WillaToon**    | Animating frame by frame           | Brush, fill and eraser, onion skin, automatic in-betweens, a camera and sound. Exports video, GIF and sprite sheets.       |
 
 ![Screenshots of WillaShop, WillaDraw, WillaEffects, WillaCut, WillaSound and WillaPages](docs/images/apps.jpg)
 
-The video and audio formats you can open and export depend on your computer. Each app's own page lists more of what it does, and some list what is missing: [WillaShop](apps/willashop/README.md), [WillaDraw](apps/willadraw/README.md), [WillaEffects](apps/willaeffects/README.md), [WillaCut](apps/willacut/README.md), [WillaSound](apps/willasound/README.md), [WillaPages](apps/willapages/README.md) and [WillaToon](apps/willatoon/README.md).
+The video and audio formats you can open and export depend on your computer. Each app's own page lists more of what it does, and some list what is missing: [WillaShop](apps/willashop/README.md), [WillaDraw](apps/willadraw/README.md), [WillaEffects](apps/willaeffects/README.md), [WillaCut](apps/willacut/README.md), [WillaSound](apps/willasound/README.md), [WillaPages](apps/willapages/README.md), [WillaPDF](apps/willapdf/README.md) and [WillaToon](apps/willatoon/README.md).
 
 ## Status
 

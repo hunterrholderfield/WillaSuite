@@ -75,7 +75,10 @@ const worn: Partial<Record<WillaVariantName, ReactNode>> = {
 
 function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
   const place =
-    variant === "willaeffects" || variant === "willapages" || variant === "willatoon"
+    variant === "willaeffects" ||
+    variant === "willapages" ||
+    variant === "willapdf" ||
+    variant === "willatoon"
       ? "translate(30 -10) scale(.88)"
       : "translate(-2 34) scale(.92)";
   const prop: Record<WillaVariantName, { behind?: ReactNode; front: ReactNode }> = {
@@ -86,6 +89,7 @@ function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
     willacut: { behind: <Film />, front: <Scissors /> },
     willasound: { behind: <LevelBars />, front: <Microphone /> },
     willapages: { behind: <Sheets />, front: <Magazine /> },
+    willapdf: { behind: <Documents />, front: <PawStamp /> },
     willatoon: { behind: <Bounce />, front: <Flipbook /> },
   };
   return (
@@ -558,6 +562,34 @@ function Magazine() {
   );
 }
 
+/** One page signed, one with a tick. */
+function Documents() {
+  const line = { fill: "none", strokeWidth: 6, strokeLinecap: "round" } as const;
+  return (
+    <g>
+      <g transform="rotate(-14 74 170)">
+        <g className="willa-key">
+          <rect x="30" y="112" width="88" height="116" rx="6" fill="#fff" />
+          <path d="M44 130H104M44 146H104M44 162H84" stroke="#A9AEE6" {...line} />
+          <path
+            d="M44 208C54 186 66 178 64 192C62 206 56 212 66 204C74 196 76 196 78 204C82 208 88 198 104 200"
+            stroke="#2B2F7E"
+            {...line}
+          />
+        </g>
+      </g>
+      <g transform="rotate(14 438 170)">
+        <g className="willa-key" style={{ animationDelay: ".4s" }}>
+          <rect x="394" y="112" width="88" height="116" rx="6" fill="#fff" />
+          <rect x="406" y="126" width="64" height="16" rx="3" fill="#FFD25E" />
+          <path d="M408 158H468M408 174H468M408 190H436" stroke="#A9AEE6" {...line} />
+          <path d="M446 202L454 211L470 190" stroke="#2F9468" {...line} strokeWidth={9} />
+        </g>
+      </g>
+    </g>
+  );
+}
+
 /** A ball bouncing over Willa, drawn once for every frame. */
 function Bounce() {
   const balls = [
@@ -586,6 +618,54 @@ function Bounce() {
           </g>
         </g>
       ))}
+    </g>
+  );
+}
+
+/** A page with a fresh paw print, and the stamp that made it. */
+function PawStamp() {
+  return (
+    <g>
+      <rect x="116" y="404" width="284" height="140" rx="10" fill="#fff" />
+      <path
+        d="M262 428H336M262 448H320M262 468H300M262 488H300"
+        stroke="#A9AEE6"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <g transform="rotate(-12 200 458)" fill="#E2503F">
+        <path d="M200 454C216 454 228 468 226 482C224 494 210 492 200 492C190 492 176 494 174 482C172 468 184 454 200 454Z" />
+        <ellipse cx="170" cy="450" rx="9" ry="12" transform="rotate(-24 170 450)" />
+        <ellipse cx="189" cy="435" rx="9" ry="13" transform="rotate(-8 189 435)" />
+        <ellipse cx="211" cy="435" rx="9" ry="13" transform="rotate(8 211 435)" />
+        <ellipse cx="230" cy="450" rx="9" ry="12" transform="rotate(24 230 450)" />
+      </g>
+      <Paw x={122} />
+      <g className="willa-tool">
+        <path
+          d="M420 560C424 500 426 440 412 392L462 380C486 440 492 500 496 560Z"
+          fill={fur.base}
+        />
+        <g transform="rotate(8 396 400)">
+          <path d="M384 352H412L418 420H378Z" fill="#8A4B2A" />
+          <circle cx="398" cy="338" r="30" fill="#A65C34" />
+          <path
+            d="M346 438C346 424 356 414 370 414H426C440 414 450 424 450 438V456H346Z"
+            fill="#8A4B2A"
+          />
+          <rect x="340" y="452" width="116" height="18" rx="6" fill="#E2503F" />
+          <path
+            d="M366 392C362 368 378 354 402 352C430 350 448 364 448 388C448 412 430 422 408 422C384 422 370 414 366 392Z"
+            fill={fur.light}
+          />
+          <path
+            d="M370 378H388M368 393H388M374 408H391"
+            stroke={fur.shade}
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
     </g>
   );
 }
