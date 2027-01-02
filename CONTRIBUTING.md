@@ -35,7 +35,7 @@ The hub finds and launches an app without any changes to the hub when the app fo
 1. **Catalog.** The app is listed in `packages/catalog/apps.json`. `description` is what the installer shows beside the app. `opens` holds the file extensions the hub passes to it. Each extension belongs to one app.
 2. **Names.** The Cargo package, and so the executable, is named after the app id: `willashop`. In `tauri.conf.json`, `productName` is the app name, `WillaShop`, and `identifier` is `ing.anomaliz.willasuite.willashop`.
 3. **Workspace.** Put the desktop side in `apps/<app id>/src-tauri`, with `version.workspace = true` and `tauri.workspace = true`. Do not add a lockfile or `[profile]` section there. All apps build into the root `target` folder, which is where the hub looks during development.
-4. **Port.** The development server uses its own port: hub 1420, WillaShop 1430, WillaDraw 1440, WillaEffects 1450, WillaCut 1460, WillaSound 1470, WillaPages 1480. Set the same port in `vite.config.ts` and `tauri.conf.json`.
+4. **Port.** The development server uses its own port: hub 1420, WillaShop 1430, WillaDraw 1440, WillaEffects 1450, WillaCut 1460, WillaSound 1470, WillaPages 1480, WillaToon 1510. Set the same port in `vite.config.ts` and `tauri.conf.json`.
 5. **Opening files.** Files to open arrive as plain command line arguments, each an absolute path.
 6. **One window.** Use `tauri-plugin-single-instance`. The hub starts the executable again when the app is already open, and the running copy should come forward and open any files it is given.
 7. **Recent files.** Call `suite_core::recents::record("willashop", &path)` whenever a file is opened or saved. It then shows up in the hub.
@@ -45,7 +45,7 @@ To try an app from the hub, build it once with `pnpm tauri build --debug --no-bu
 
 ## The suite installer
 
-`installer/build.mjs` packs the finished installers of the hub and every app into one file per system: `WillaSuite-Setup-Windows.exe` (NSIS), `WillaSuite-Setup-Mac.pkg` and `WillaSuite-Setup-Linux.run`. Each app stays a separate install underneath, so it can be updated or removed on its own. The Installers workflow builds and tries all three. On a pull request that only changes the installer, it uses the apps from the newest full run on `main`, which GitHub keeps for 14 days. If that is gone, start the workflow by hand on `main` first.
+`installer/build.mjs` packs the finished installers of the hub and every app into one file per system: `WillaSuite-Setup-Windows.exe` (NSIS), `WillaSuite-Setup-Mac.pkg` and `WillaSuite-Setup-Linux.run`. Each app stays a separate install underneath, so it can be updated or removed on its own. The Installers workflow builds and tries all three. On a pull request that changes the installer or the catalog, it uses the apps from the newest full run on `main`, which GitHub keeps for 14 days, and builds the ones that run does not have, such as a new app. Keep an app's `description` in the catalog to 72 letters: it gets two lines on the Windows page, which has room for ten apps.
 
 ## Making a release
 

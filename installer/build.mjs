@@ -37,6 +37,10 @@ for (const app of apps) {
   if (!/^[\w .,;:()+-]+$/.test(app.description ?? "")) {
     throw new Error(`${app.name} needs a description in apps.json, in plain letters`);
   }
+  // Two lines on the Windows page.
+  if (app.description.length > 72) {
+    throw new Error(`${app.name}'s description in apps.json is longer than 72 letters`);
+  }
 }
 
 /** The one file of an app that has this ending. */
@@ -57,12 +61,12 @@ function find(app, artifact, ending) {
 function windows(work, out) {
   // Two columns of apps under the heading, in dialog units. See "Page: choose apps".
   const rows = Math.ceil(apps.length / 2);
-  const height = Math.floor(112 / rows);
-  if (height < 28) throw new Error("The Windows page has no room for this many apps");
+  const height = Math.min(36, Math.floor(126 / rows));
+  if (height < 25) throw new Error("The Windows page has no room for this many apps");
   const lines = apps.map((app, index) => {
     const x = (index % 2) * 152;
-    const y = 28 + Math.floor(index / 2) * height;
-    const place = [x, x + 26, x + 38, y, y + 11].map((n) => `${n}u`).join(" ");
+    const y = 14 + Math.floor(index / 2) * height;
+    const place = [x, x + 23, x + 23, y, y + 9].map((n) => `${n}u`).join(" ");
     copyFileSync(
       join(root, "apps", app.id, "src-tauri/icons/icon.ico"),
       join(work, `${app.id}.ico`),
