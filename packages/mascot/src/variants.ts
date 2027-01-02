@@ -6,7 +6,8 @@ export type WillaVariantName =
   | "willacut"
   | "willasound"
   | "willapages"
-  | "willapdf";
+  | "willapdf"
+  | "willatoon";
 
 export interface WillaVariant {
   /** Product name. */
@@ -76,6 +77,13 @@ export const willaVariants: Record<WillaVariantName, WillaVariant> = {
     glow: "#6168D6",
     collar: "#86C94A",
     collarShade: "#649E30",
+  },
+  willatoon: {
+    name: "WillaToon",
+    color: "#62C4A4",
+    glow: "#86D8BD",
+    collar: "#E4573D",
+    collarShade: "#B63F29",
   },
 };
 

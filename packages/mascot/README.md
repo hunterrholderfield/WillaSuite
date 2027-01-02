@@ -12,6 +12,7 @@ Willa, the WillaSuite mascot. One React component draws every version, and the S
 | `willasound`   | olive  | headphones, a mic, level bars  |
 | `willapages`   | teal   | an open magazine and pages     |
 | `willapdf`     | indigo | a paw-print stamp and papers   |
+| `willatoon`    | mint   | a flipbook and a bouncing ball |
 
 ## In React
 

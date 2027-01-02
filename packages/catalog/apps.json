@@ -61,5 +61,14 @@
     "color": "#4349B8",
     "stage": "building",
     "opens": ["pdf"]
+  },
+  {
+    "id": "willatoon",
+    "name": "WillaToon",
+    "summary": "Animate frame by frame",
+    "description": "Animate frame by frame, with onion skin, sound and in-betweens.",
+    "color": "#62C4A4",
+    "stage": "building",
+    "opens": ["willatoon"]
   }
 ]

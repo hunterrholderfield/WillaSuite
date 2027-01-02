@@ -75,7 +75,10 @@ const worn: Partial<Record<WillaVariantName, ReactNode>> = {
 
 function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
   const place =
-    variant === "willaeffects" || variant === "willapages" || variant === "willapdf"
+    variant === "willaeffects" ||
+    variant === "willapages" ||
+    variant === "willapdf" ||
+    variant === "willatoon"
       ? "translate(30 -10) scale(.88)"
       : "translate(-2 34) scale(.92)";
   const prop: Record<WillaVariantName, { behind?: ReactNode; front: ReactNode }> = {
@@ -87,6 +90,7 @@ function Scene({ variant, v }: { variant: WillaVariantName; v: WillaVariant }) {
     willasound: { behind: <LevelBars />, front: <Microphone /> },
     willapages: { behind: <Sheets />, front: <Magazine /> },
     willapdf: { behind: <Documents />, front: <PawStamp /> },
+    willatoon: { behind: <Bounce />, front: <Flipbook /> },
   };
   return (
     <>
@@ -586,6 +590,38 @@ function Documents() {
   );
 }
 
+/** A ball bouncing over Willa, drawn once for every frame. */
+function Bounce() {
+  const balls = [
+    [50, 262, 0.35],
+    [66, 176, 0.5],
+    [112, 104, 0.7],
+    [184, 58, 0.85],
+    [330, 58, 0.85],
+    [402, 104, 0.7],
+    [448, 176, 0.5],
+    [462, 262, 1],
+  ] as const;
+  return (
+    <g>
+      {balls.map(([x, y, opacity], i) => (
+        <g key={x} opacity={opacity}>
+          <g className="willa-key" style={{ animationDelay: `${i * 0.12}s` }}>
+            <circle cx={x} cy={y} r="25" fill={i === 7 ? "#E4573D" : "#FFF9E8"} />
+            <path
+              d={`M${x - 13} ${y - 8}A17 17 0 0 1 ${x - 2} ${y - 16}`}
+              fill="none"
+              stroke={i === 7 ? "#FFC9B8" : "#62C4A4"}
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** A page with a fresh paw print, and the stamp that made it. */
 function PawStamp() {
   return (
@@ -630,6 +666,32 @@ function PawStamp() {
           />
         </g>
       </g>
+    </g>
+  );
+}
+
+/** A pad of drawings with the top sheets lifting, as when flipping through it. */
+function Flipbook() {
+  return (
+    <g>
+      <g className="willa-tool" style={{ transformOrigin: "256px 520px" }}>
+        <rect x="136" y="404" width="240" height="140" rx="8" fill="#22505A" />
+        <path d="M144 398H368V540H144Z" fill="#D9EFE6" />
+        <path d="M144 390H368V540H144Z" fill="#fff" />
+        <path
+          d="M176 500C196 440 222 440 240 500C252 462 272 462 284 500C292 480 304 480 312 500"
+          fill="none"
+          stroke="#B9DDD0"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+        <circle cx="318" cy="470" r="19" fill="#E4573D" />
+        <path d="M144 390H368L362 412C300 400 214 402 150 424Z" fill="#F2A65A" />
+        <path d="M144 390H368L364 400C300 390 210 390 148 406Z" fill="#FFD25E" />
+        <rect x="136" y="380" width="240" height="18" rx="9" fill="#22505A" />
+      </g>
+      <Paw x={130} />
+      <Paw x={382} />
     </g>
   );
 }
