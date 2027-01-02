@@ -241,8 +241,8 @@ export const kindsOf = (photos: Photo[], key: "camera" | "lens") =>
 /* ---------- words for the information panel ---------- */
 
 export const shutterText = (s: number) => {
-  if (s >= 0.3) return `${Number(s.toFixed(1))} s`;
-  return `1/${Math.round(1 / s)} s`;
+  if (s >= 0.3) return `${Number(s.toFixed(1))}\u00a0s`;
+  return `1/${Math.round(1 / s)}\u00a0s`;
 };
 
 export const sizeText = (bytes: number) =>
@@ -261,10 +261,10 @@ export const takenText = (taken: string) => {
 
 export const shotText = (p: Photo) =>
   [
-    p.focal && `${Math.round(p.focal)} mm`,
+    p.focal && `${Math.round(p.focal)}\u00a0mm`,
     p.aperture && `f/${Number(p.aperture.toFixed(1))}`,
     p.shutter && shutterText(p.shutter),
-    p.iso && `ISO ${p.iso}`,
+    p.iso && `ISO\u00a0${p.iso}`,
   ]
     .filter(Boolean)
     .join("   ");
