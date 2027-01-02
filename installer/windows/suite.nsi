@@ -135,13 +135,13 @@ FunctionEnd
   ${If} $Installed_${id} = 1
     StrCpy $1 "${name} (installed)"
   ${EndIf}
-  ${NSD_CreateCheckbox} ${xText} ${y} 118u 10u "$1"
+  ${NSD_CreateCheckbox} ${xText} ${y} 122u 9u "$1"
   Pop $Box_${id}
   SendMessage $Box_${id} ${WM_SETFONT} $3 1
   ${NSD_SetState} $Box_${id} $Chosen_${id}
   ${NSD_OnClick} $Box_${id} UpdateSelectAll
 
-  ${NSD_CreateLabel} ${xAbout} ${yAbout} 108u 24u "${about}"
+  ${NSD_CreateLabel} ${xAbout} ${yAbout} 125u 16u "${about}"
   Pop $0
 !macroend
 
@@ -164,11 +164,11 @@ Function ChooseApps
   ${EndIf}
 
   ${If} $AnyInstalled = 1
-    StrCpy $0 "The WillaSuite hub is always installed. Ticked apps are added or updated. Apps you leave unticked are not changed."
+    StrCpy $0 "The hub is always installed. Unticked apps are not changed."
   ${Else}
-    StrCpy $0 "The WillaSuite hub is always installed, and opens the apps you choose here. You can add more later."
+    StrCpy $0 "The hub is always installed. You can add more apps later."
   ${EndIf}
-  ${NSD_CreateLabel} 0 0 228u 18u "$0"
+  ${NSD_CreateLabel} 0 0 228u 10u "$0"
   Pop $0
   ${NSD_CreateCheckbox} 236u 0 64u 10u "&All apps"
   Pop $SelectAll

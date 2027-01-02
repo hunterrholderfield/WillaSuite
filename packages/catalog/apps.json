@@ -3,7 +3,7 @@
     "id": "willashop",
     "name": "WillaShop",
     "summary": "Edit and retouch photos",
-    "description": "Edit and retouch photos with layers, masks and filters. Opens and exports PSD.",
+    "description": "Edit photos with layers, masks and filters. Opens and exports PSD.",
     "color": "#E5573F",
     "stage": "building",
     "opens": ["willashop", "psd", "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif"]

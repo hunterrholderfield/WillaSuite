@@ -45,7 +45,7 @@ To try an app from the hub, build it once with `pnpm tauri build --debug --no-bu
 
 ## The suite installer
 
-`installer/build.mjs` packs the finished installers of the hub and every app into one file per system: `WillaSuite-Setup-Windows.exe` (NSIS), `WillaSuite-Setup-Mac.pkg` and `WillaSuite-Setup-Linux.run`. Each app stays a separate install underneath, so it can be updated or removed on its own. The Installers workflow builds and tries all three. On a pull request that only changes the installer, it uses the apps from the newest full run on `main`, which GitHub keeps for 14 days. If that is gone, start the workflow by hand on `main` first.
+`installer/build.mjs` packs the finished installers of the hub and every app into one file per system: `WillaSuite-Setup-Windows.exe` (NSIS), `WillaSuite-Setup-Mac.pkg` and `WillaSuite-Setup-Linux.run`. Each app stays a separate install underneath, so it can be updated or removed on its own. The Installers workflow builds and tries all three. On a pull request that changes the installer or the catalog, it uses the apps from the newest full run on `main`, which GitHub keeps for 14 days, and builds the ones that run does not have, such as a new app. Keep an app's `description` in the catalog to 72 letters: it gets two lines on the Windows page, which has room for ten apps.
 
 ## Making a release
 
