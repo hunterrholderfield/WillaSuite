@@ -2,6 +2,10 @@
 
 The top part of the page for each release comes from here. Write for people who use the apps.
 
+## Next
+
+- **WillaPDF** is a new app that reads, edits, fills in and signs PDFs, and blacks out words for real.
+
 ## 0.1.0
 
 The first version of WillaSuite: a hub and six creative apps, free and open source, for Windows, Mac and Linux.

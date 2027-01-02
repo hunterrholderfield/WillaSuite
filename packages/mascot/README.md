@@ -2,15 +2,16 @@
 
 Willa, the WillaSuite mascot. One React component draws every version, and the SVGs and app icons in `assets/` are generated from it.
 
-| Variant        | Color | Willa has                      |
-| -------------- | ----- | ------------------------------ |
-| `willasuite`   | plum  | a waving paw                   |
-| `willashop`    | coral | a paintbrush and paint strokes |
-| `willadraw`    | green | a pen and a curve with handles |
-| `willaeffects` | blue  | a clapperboard and keyframes   |
-| `willacut`     | pink  | scissors and a strip of film   |
-| `willasound`   | olive | headphones, a mic, level bars  |
-| `willapages`   | teal  | an open magazine and pages     |
+| Variant        | Color  | Willa has                      |
+| -------------- | ------ | ------------------------------ |
+| `willasuite`   | plum   | a waving paw                   |
+| `willashop`    | coral  | a paintbrush and paint strokes |
+| `willadraw`    | green  | a pen and a curve with handles |
+| `willaeffects` | blue   | a clapperboard and keyframes   |
+| `willacut`     | pink   | scissors and a strip of film   |
+| `willasound`   | olive  | headphones, a mic, level bars  |
+| `willapages`   | teal   | an open magazine and pages     |
+| `willapdf`     | indigo | a paw-print stamp and papers   |
 
 ## In React
 

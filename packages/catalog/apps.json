@@ -52,5 +52,14 @@
     "color": "#1F6F78",
     "stage": "building",
     "opens": ["willapages"]
+  },
+  {
+    "id": "willapdf",
+    "name": "WillaPDF",
+    "summary": "Read, edit and sign PDFs",
+    "description": "Read, edit, fill in and sign PDFs, with real blacking out.",
+    "color": "#4349B8",
+    "stage": "building",
+    "opens": ["pdf"]
   }
 ]
