@@ -50,10 +50,9 @@ jobs:
           else
             apps=$every
           fi
-          echo "Building: $apps"
-          echo "apps=$apps" >> "$GITHUB_OUTPUT"
           # The run whose app installers go into the suite installer. A pull request that
-          # did not build them all tries the installer with the newest full set from main.
+          # did not build them all tries the installer with the newest full set from main,
+          # and also builds the apps that set does not have, such as a new one.
           suite=
           if [ "$apps" = "$every" ]; then
             suite=$GITHUB_RUN_ID
@@ -61,7 +60,15 @@ jobs:
             suite=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow installers.yml --branch main \
               --event workflow_dispatch --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
             [ -n "$suite" ] || { echo "::error::Start this workflow by hand on main first."; exit 1; }
+            have=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$suite/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.expired | not) | .name]')
+            apps=$(jq -cn --argjson every "$every" --argjson apps "$apps" --argjson have "$have" \
+              '$every | map(select(. as $app | any($apps[]; . == $app)
+                or ([$app + ("-Linux", "-Windows", "-macOS")] - $have != [])))')
+            if [ "$apps" = "$every" ]; then suite=$GITHUB_RUN_ID; fi
           fi
+          echo "Building: $apps"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
           echo "suite=$suite" >> "$GITHUB_OUTPUT"
 
   build:
@@ -144,11 +151,23 @@ jobs:
           node-version: 22
       - if: matrix.system == 'windows'
         run: sudo apt-get update && sudo apt-get install -y nsis
-      - run: gh run download "$RUN" --pattern '*-${{ matrix.artifact }}' --dir "$RUNNER_TEMP/apps"
+      - name: Get the app installers
+        run: |
+          gh run download "$RUN" --pattern "*-$SYSTEM" --dir "$RUNNER_TEMP/apps"
+          # Apps built just now take the place of earlier ones.
+          if [ "$RUN" != "$GITHUB_RUN_ID" ] && [ "$BUILT" != "[]" ]; then
+            gh run download "$GITHUB_RUN_ID" --pattern "*-$SYSTEM" --dir "$RUNNER_TEMP/new"
+            for app in $(jq -r '.[]' <<< "$BUILT"); do
+              rm -rf "$RUNNER_TEMP/apps/$app-$SYSTEM"
+              mv "$RUNNER_TEMP/new/$app-$SYSTEM" "$RUNNER_TEMP/apps/"
+            done
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN: ${{ needs.pick.outputs.suite }}
+          BUILT: ${{ needs.pick.outputs.apps }}
+          SYSTEM: ${{ matrix.artifact }}
       - run: node installer/build.mjs ${{ matrix.system }} "$RUNNER_TEMP/apps" "$RUNNER_TEMP/suite"
       - uses: actions/upload-artifact@v7
         with:
