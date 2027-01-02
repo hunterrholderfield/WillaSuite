@@ -4,6 +4,7 @@ The top part of the page for each release comes from here. Write for people who 
 
 ## Next
 
+- **WillaPDF** is a new app that reads, edits, fills in and signs PDFs, and blacks out words for real.
 - **WillaToon** is a new app that animates frame by frame, with onion skin, in-betweens, a camera and sound.
 - **WillaPhoto** is a new app that sorts and edits photos, including RAW files, without changing the originals.
 

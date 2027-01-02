@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The interface reads and writes files only through WillaPDF's own commands.",
+  "windows": ["main"],
+  "permissions": ["core:event:default", "core:window:allow-set-title", "core:window:allow-destroy"]
+}
