@@ -18,7 +18,7 @@ WillaSuite is a set of free creative apps with one hub to open them from. There 
 
 The download page has install steps for Windows, Mac (Apple silicon only) and Linux. The installer always adds the hub, shows what each app does, and lets you pick all of them or just a few. Run it again to add more.
 
-![The WillaSuite hub, with the six apps hanging from a dog collar and a list of recent files below](docs/images/hub.png)
+![The WillaSuite hub, with the nine apps hanging from a dog collar and a list of recent files below](docs/images/hub.png)
 
 ## The apps
 
@@ -34,7 +34,7 @@ The download page has install steps for Windows, Mac (Apple silicon only) and Li
 | **WillaToon**    | Animating frame by frame           | Brush, fill and eraser, onion skin, automatic in-betweens, a camera and sound. Exports video, GIF and sprite sheets.       |
 | **WillaPhoto**   | Organizing and developing photos   | RAW files, stars and albums, curves and color wheels, masks, repair and looks. Exports JPEG, PNG and TIFF in bulk.         |
 
-![Screenshots of WillaShop, WillaDraw, WillaEffects, WillaCut, WillaSound and WillaPages](docs/images/apps.jpg)
+![Screenshots of WillaShop, WillaDraw, WillaEffects, WillaCut, WillaSound, WillaPages, WillaPDF, WillaToon and WillaPhoto](docs/images/apps.jpg)
 
 The video and audio formats you can open and export depend on your computer. Each app's own page lists more of what it does, and some list what is missing: [WillaShop](apps/willashop/README.md), [WillaDraw](apps/willadraw/README.md), [WillaEffects](apps/willaeffects/README.md), [WillaCut](apps/willacut/README.md), [WillaSound](apps/willasound/README.md), [WillaPages](apps/willapages/README.md), [WillaPDF](apps/willapdf/README.md), [WillaToon](apps/willatoon/README.md) and [WillaPhoto](apps/willaphoto/README.md).
 
@@ -43,9 +43,13 @@ The video and audio formats you can open and export depend on your computer. Eac
 This is an early version, so expect bugs and keep copies of work that matters.
 
 - The installers are not signed by Microsoft or Apple yet, so Windows and macOS warn you when you open them. The download page explains what to do.
-- The apps have barely been tested on Windows and Mac.
+- The apps have had little testing on Windows, and none by hand on a Mac.
 
 If something goes wrong, please [report it on the issues page](https://github.com/hunterrholderfield/willasuite/issues). Say which app and which system you use, and what you were doing.
+
+## Updates
+
+To get a newer version, download the installer again and run it. It replaces the old version and keeps your files.
 
 ## Meet Willa
 
@@ -58,6 +62,8 @@ Willa is a golden retriever and the mascot of the suite. The comic at the top is
 ## License
 
 WillaSuite is open source under the [MIT License](LICENSE.md). You can use, change and share it, including commercially.
+
+Some parts come from other projects under their own licenses. WillaPhoto reads RAW files with [rawler](https://github.com/dnglab/dnglab) (LGPL-2.1), and WillaSound writes MP3 files with [lamejs](https://github.com/breezystack/lamejs) (LGPL-3.0).
 
 Created and maintained by [**ANOMALIZING LLC**](https://anomaliz.ing).
 

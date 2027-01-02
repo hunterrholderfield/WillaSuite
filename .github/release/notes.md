@@ -57,8 +57,15 @@ For MP4 in WillaCut, also install your system's GStreamer codec packages, such a
 
 </details>
 
+## Coming from an older version?
+
+Run the new installer and pick the apps you want. It replaces the old version, adds the new apps, and keeps your files.
+
 ## Good to know
 
 - This is an early version. Keep copies of work that matters.
-- Installing a newer version replaces the old one and keeps your files.
+- WillaPDF, WillaToon and WillaPhoto are new and have only been tried by hand on Linux.
+- WillaPhoto can't open HEIC photos, the usual kind from an iPhone. Of the RAW kinds, only DNG has been tried.
+- WillaPDF can't read the words in scanned pages. Before you rely on a PDF you saved, open it once to check it.
+- WillaPhoto uses [rawler](https://github.com/dnglab/dnglab) (LGPL-2.1) and WillaSound uses [lamejs](https://github.com/breezystack/lamejs) (LGPL-3.0). The source code of this version is attached below.
 - Something wrong? [Report it here]({{repo}}/issues/new) and say which app and which system you use.

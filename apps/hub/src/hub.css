@@ -35,7 +35,7 @@ ul {
 
 /* Willa's rug: charcoal, with a diamond pattern in dashed yarn. */
 .rug {
-  --collar-drop: 70px;
+  --collar-drop: 80px;
   --tag-size: min(clamp(148px, 17vw, 196px), calc(var(--pitch) * 0.92));
   --collar-half: 230px;
   position: relative;

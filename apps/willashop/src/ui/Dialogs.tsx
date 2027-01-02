@@ -547,7 +547,7 @@ function About() {
           <p>
             WillaShop is the photo editor of WillaSuite. It is free, open source and works offline.
           </p>
-          <p className="note">Version 0.1.0, MIT License</p>
+          <p className="note">Version {__APP_VERSION__}, MIT License</p>
           <p className="note">
             Made by{" "}
             <button type="button" className="link" onClick={() => void openWebsite()}>
