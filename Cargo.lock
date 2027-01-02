@@ -4441,7 +4441,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "suite-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dirs 6.0.0",
  "serde",
@@ -5625,7 +5625,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 
 [[package]]
 name = "willacut"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "suite-core",
  "tauri",
@@ -5637,7 +5637,7 @@ dependencies = [
 
 [[package]]
 name = "willadraw"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fontdb",
  "percent-encoding",
@@ -5652,7 +5652,7 @@ dependencies = [
 
 [[package]]
 name = "willaeffects"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "suite-core",
  "tauri",
@@ -5664,7 +5664,7 @@ dependencies = [
 
 [[package]]
 name = "willapages"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fontdb",
  "percent-encoding",
@@ -5679,7 +5679,7 @@ dependencies = [
 
 [[package]]
 name = "willapdf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "percent-encoding",
  "serde",
@@ -5694,7 +5694,7 @@ dependencies = [
 
 [[package]]
 name = "willaphoto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "half",
  "image",
@@ -5721,7 +5721,7 @@ dependencies = [
 
 [[package]]
 name = "willashop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "suite-core",
  "tauri",
@@ -5734,7 +5734,7 @@ dependencies = [
 
 [[package]]
 name = "willasound"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "block2",
  "cpal",
@@ -5754,7 +5754,7 @@ dependencies = [
 
 [[package]]
 name = "willasuite"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5768,7 +5768,7 @@ dependencies = [
 
 [[package]]
 name = "willatoon"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "suite-core",
  "tauri",
