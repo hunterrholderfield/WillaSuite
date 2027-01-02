@@ -360,10 +360,18 @@ pub fn export_piece(exports: State<Exports>, request: Request<'_>) -> Res<()> {
 }
 
 #[tauri::command(async)]
-pub fn export_finish(access: State<Access>, exports: State<Exports>, job: u64) -> Res<String> {
+pub fn export_finish(
+    access: State<Access>,
+    library: State<Library>,
+    exports: State<Exports>,
+    job: u64,
+) -> Res<String> {
     let path = exports.finish(job)?;
-    access.made.lock().unwrap().insert(path.clone());
-    Ok(path.to_string_lossy().into_owned())
+    let text = path.to_string_lossy().into_owned();
+    // Exports often land in a folder of the library, where they would show up as new photos.
+    library.ignore(std::slice::from_ref(&text))?;
+    access.made.lock().unwrap().insert(path);
+    Ok(text)
 }
 
 #[tauri::command]

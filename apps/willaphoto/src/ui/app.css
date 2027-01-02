@@ -1422,9 +1422,15 @@ kbd {
   color: var(--w-ink-soft);
   font: inherit;
 }
+/* Floats, so that the photo does not jump when work starts or ends. */
 .status {
-  border-top: 1px solid var(--w-line);
+  position: fixed;
+  bottom: 14px;
+  left: 14px;
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
   background: var(--w-surface);
+  box-shadow: var(--w-shadow);
 }
 .status div {
   display: flex;
@@ -1435,7 +1441,7 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 .status progress {
-  flex: 0 1 280px;
+  width: 200px;
   height: 6px;
   accent-color: var(--honey);
 }

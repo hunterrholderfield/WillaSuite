@@ -5,6 +5,7 @@ The top part of the page for each release comes from here. Write for people who 
 ## Next
 
 - **WillaToon** is a new app that animates frame by frame, with onion skin, in-betweens, a camera and sound.
+- **WillaPhoto** is a new app that sorts and edits photos, including RAW files, without changing the originals.
 
 ## 0.1.0
 
