@@ -49,7 +49,7 @@ If something goes wrong, please [report it on the issues page](https://github.co
 
 ## Updates
 
-From version 0.2.0 on, the hub finds new versions and installs them for you, for itself and the apps you have. If you have 0.1.0, run the new installer once. Your apps and files stay as they are.
+To get a newer version, download the installer again and run it. It replaces the old version and keeps your files.
 
 ## Meet Willa
 

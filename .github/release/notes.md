@@ -57,11 +57,9 @@ For MP4 in WillaCut, also install your system's GStreamer codec packages, such a
 
 </details>
 
-## Updates
+## Coming from an older version?
 
-**Coming from 0.1.0?** That version can't update itself, so run the new installer once. Your files stay as they are.
-
-After that, the hub finds and downloads new versions of itself and of the apps you have. Windows installs them without questions, and Mac and Linux ask for your password. If you use the `.AppImage` files, the hub only tells you about a new version and links to it.
+Run the new installer and pick the apps you want. It replaces the old version, adds the new apps, and keeps your files.
 
 ## Good to know
 
