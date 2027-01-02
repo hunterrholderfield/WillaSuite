@@ -5752,6 +5752,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "willatoon"
+version = "0.1.0"
+dependencies = [
+ "suite-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-single-instance",
+]
+
+[[package]]
 name = "winapi"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
