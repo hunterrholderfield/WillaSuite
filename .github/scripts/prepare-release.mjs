@@ -77,7 +77,9 @@ function take(app, system, [ending, newEnding]) {
   // WillaShop_0.1.0_amd64.deb, WillaShop-0.1.0-1.x86_64.rpm
   const [name, itsVersion] = basename(found[0]).split(/[_-]/);
   if (name !== app.name || itsVersion !== version) {
-    throw new Error(`${found[0]} is not ${app.name} ${version}`);
+    // Expected in a trial run of a pull request that raises the version.
+    problems.push(`${found[0]} is not ${app.name} ${version}`);
+    return null;
   }
   const file = app.name + newEnding;
   copyFileSync(join(folder, found[0]), join(to, file));
